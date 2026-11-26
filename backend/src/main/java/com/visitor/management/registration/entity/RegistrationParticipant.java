@@ -4,6 +4,7 @@ package com.visitor.management.registration.entity;
 import com.visitor.management.visitor.entity.Visitor;
 
 import jakarta.persistence.*;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -23,7 +24,10 @@ import java.util.UUID;
     uniqueConstraints = {
         @UniqueConstraint(
             name = "uk_registration_participant",
-            columnNames = {"registration_id", "visitor_id"}
+            columnNames = {
+                "registration_id",
+                "visitor_id"
+            }
         )
     },
     indexes = {
@@ -65,9 +69,13 @@ public class RegistrationParticipant {
         name = "is_representative",
         nullable = false
     )
-    private Boolean isRepresentative = false;
+    private Boolean representative = false;
 
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(
+        name = "status",
+        nullable = false,
+        length = 20
+    )
     private String status = "ACTIVE";
 
     @Column(name = "notes", length = 255)
@@ -84,4 +92,11 @@ public class RegistrationParticipant {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (id == null) {
+            id = UUID.randomUUID();
+        }
+    }
 }

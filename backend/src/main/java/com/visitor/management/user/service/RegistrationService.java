@@ -11,6 +11,9 @@ import com.visitor.management.user.repository.RoleRepository;
 import com.visitor.management.user.repository.UserRepository;
 import com.visitor.management.user.repository.UserRoleRepository;
 
+import com.visitor.management.visitor.entity.Visitor;
+import com.visitor.management.visitor.repository.VisitorRepository;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,10 +33,12 @@ public class RegistrationService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final UserRoleRepository userRoleRepository;
+    private final VisitorRepository visitorRepository;
     private final PasswordEncoder passwordEncoder;
 
     /**
      * Đăng ký tài khoản thân nhân, không yêu cầu OTP.
+     * Đồng thời tạo hồ sơ Visitor tương ứng.
      */
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -74,19 +80,16 @@ public class RegistrationService {
                         "Không tìm thấy Role mặc định: " + DEFAULT_ROLE
                 ));
 
-        // Tạo tài khoản.
+        // 1. Tạo tài khoản User.
         User user = new User();
 
         user.setUsername(null);
         user.setFullName(request.getFullName().trim());
         user.setEmail(email);
         user.setPhone(phone);
-
-        // Chưa yêu cầu xác thực OTP.
         user.setEmailVerifiedAt(null);
         user.setPhoneVerifiedAt(null);
 
-        // Mã hóa mật khẩu BCrypt.
         user.setPasswordHash(
                 passwordEncoder.encode(request.getPassword())
         );
@@ -95,12 +98,25 @@ public class RegistrationService {
 
         User savedUser = userRepository.save(user);
 
-        // Tạo khóa chính ghép UserRoleId.
+        // 2. Tạo hồ sơ Visitor liên kết với User.
+        Visitor visitor = new Visitor();
+
+        visitor.setId(UUID.randomUUID());
+        visitor.setUser(savedUser);
+        visitor.setFullName(savedUser.getFullName());
+        visitor.setPhone(phone);
+        visitor.setStatus("ACTIVE");
+
+        visitorRepository.save(visitor);
+
+        // Đồng bộ quan hệ hai chiều trong bộ nhớ.
+        savedUser.setVisitor(visitor);
+
+        // 3. Gán Role RELATIVE cho User.
         UserRoleId userRoleId = new UserRoleId();
         userRoleId.setUserId(savedUser.getId());
         userRoleId.setRoleId(relativeRole.getId());
 
-        // Tạo quan hệ User - Role.
         UserRole userRole = new UserRole();
         userRole.setId(userRoleId);
         userRole.setUser(savedUser);
