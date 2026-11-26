@@ -29,6 +29,8 @@ public record VisitRegistrationResponse(
 
         String status,
 
+        String qrToken,
+
         List<RegistrationParticipantResponse> participants,
 
         Instant createdAt,

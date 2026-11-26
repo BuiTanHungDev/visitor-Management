@@ -30,6 +30,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.security.SecureRandom;
+import java.util.Base64;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +46,9 @@ public class VisitRegistrationService {
     private final SoldierRepository soldierRepository;
     private final VisitorRepository visitorRepository;
     private final VisitorSoldierRelationshipRepository relationshipRepository;
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
+    private static final String STATUS_SUBMITTED = "SUBMITTED";
 
     /**
      * Tạo đăng ký thăm khách ở trạng thái DRAFT.
@@ -261,6 +266,7 @@ public class VisitRegistrationService {
                 registration.getNotes(),
 
                 registration.getStatus(),
+                registration.getQrToken(),
 
                 participants,
 
@@ -282,4 +288,158 @@ public class VisitRegistrationService {
                 participant.getStatus(),
                 participant.getNotes());
     }
+
+    /**
+     * Gửi đăng ký và cấp QR token.
+     */
+    @Transactional
+    public VisitRegistrationResponse submit(
+            UUID registrationId,
+            User currentUser) {
+
+        // 1. Tìm hồ sơ thân nhân của tài khoản hiện tại.
+        Visitor registrant = visitorRepository
+                .findByUserId(currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Tài khoản chưa có hồ sơ thân nhân."));
+
+        // 2. Chỉ cho phép truy cập đăng ký của chính mình.
+        VisitRegistration registration = registrationRepository
+                .findByIdAndRegistrantVisitor_Id(
+                        registrationId,
+                        registrant.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy đăng ký."));
+
+        // 3. Chỉ cho phép gửi đăng ký DRAFT.
+        if (!STATUS_DRAFT.equals(registration.getStatus())) {
+            throw new IllegalArgumentException(
+                    "Chỉ có thể gửi đăng ký ở trạng thái DRAFT.");
+        }
+
+        // 4. Kiểm tra lại quân nhân còn hoạt động.
+        if (!STATUS_ACTIVE.equalsIgnoreCase(
+                registration.getSoldier().getStatus())) {
+
+            throw new IllegalArgumentException(
+                    "Quân nhân hiện không hoạt động.");
+        }
+
+        // 5. Kiểm tra lại quan hệ thân nhân - quân nhân.
+        validateRelationship(
+                registrant.getId(),
+                registration.getSoldier().getId());
+
+        // 6. Kiểm tra người tham gia còn hợp lệ.
+        if (registration.getParticipants().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Đăng ký phải có ít nhất một người tham gia.");
+        }
+
+        for (RegistrationParticipant participant : registration.getParticipants()) {
+
+            if (!STATUS_ACTIVE.equalsIgnoreCase(
+                    participant.getStatus())) {
+                continue;
+            }
+
+            Visitor visitor = participant.getVisitor();
+
+            if (!STATUS_ACTIVE.equalsIgnoreCase(visitor.getStatus())) {
+                throw new IllegalArgumentException(
+                        "Hồ sơ người tham gia không còn hoạt động: "
+                                + visitor.getFullName());
+            }
+
+            validateRelationship(
+                    visitor.getId(),
+                    registration.getSoldier().getId());
+        }
+
+        // 7. Kiểm tra có đúng một người đại diện ACTIVE.
+        long representativeCount = registration.getParticipants()
+                .stream()
+                .filter(p -> STATUS_ACTIVE.equalsIgnoreCase(p.getStatus()))
+                .filter(p -> Boolean.TRUE.equals(p.getRepresentative()))
+                .count();
+
+        if (representativeCount != 1) {
+            throw new IllegalArgumentException(
+                    "Đăng ký phải có chính xác một người đại diện.");
+        }
+
+        // 8. Sinh QR token duy nhất.
+        String qrToken = generateQrToken();
+
+        registration.setQrToken(qrToken);
+        registration.setStatus(STATUS_SUBMITTED);
+
+        VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
+
+        return toResponse(savedRegistration);
+    }
+
+    /**
+     * Sinh token ngẫu nhiên an toàn cho QR.
+     */
+    private String generateQrToken() {
+
+        String token;
+
+        do {
+            byte[] randomBytes = new byte[32];
+            SECURE_RANDOM.nextBytes(randomBytes);
+
+            token = Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(randomBytes);
+
+        } while (registrationRepository.existsByQrToken(token));
+
+        return token;
+    }
+
+    /**
+     * Lấy danh sách đăng ký của thân nhân đang đăng nhập.
+     */
+    @Transactional(readOnly = true)
+    public List<VisitRegistrationResponse> getMyRegistrations(
+            User currentUser) {
+
+        Visitor registrant = visitorRepository
+                .findByUserId(currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Tài khoản chưa có hồ sơ thân nhân."));
+
+        return registrationRepository
+                .findByRegistrantVisitor_IdOrderByCreatedAtDesc(
+                        registrant.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    /**
+     * Xem chi tiết một đăng ký của thân nhân đang đăng nhập.
+     */
+    @Transactional(readOnly = true)
+    public VisitRegistrationResponse getMyRegistrationDetail(
+            UUID registrationId,
+            User currentUser) {
+
+        Visitor registrant = visitorRepository
+                .findByUserId(currentUser.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Tài khoản chưa có hồ sơ thân nhân."));
+
+        VisitRegistration registration = registrationRepository
+                .findByIdAndRegistrantVisitor_Id(
+                        registrationId,
+                        registrant.getId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy đăng ký."));
+
+        return toResponse(registration);
+    }
+
 }

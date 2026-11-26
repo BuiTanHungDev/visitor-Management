@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-public class RegistrationController {
+public class UserRegistrationController {
 
     private final RegistrationService registrationService;
 
