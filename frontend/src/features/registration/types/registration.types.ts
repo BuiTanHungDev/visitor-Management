@@ -1,0 +1,65 @@
+
+export type RegistrationStatus =
+  | 'DRAFT'
+  | 'SUBMITTED'
+  | 'CANCELLED'
+
+export type RegistrationChannel = 'ONLINE' | 'MANUAL'
+
+export type ParticipantStatus = 'ACTIVE' | 'CANCELLED'
+
+export interface RegistrationParticipant {
+  participantId: string
+  visitorId: string
+  fullName: string
+  phone: string | null
+  representative: boolean
+  status: ParticipantStatus | string
+  notes: string | null
+}
+
+export interface VisitRegistration {
+  id: string
+  registrationCode: string
+
+  soldierId: string
+  soldierName: string
+  soldierRank: string | null
+
+  registrantVisitorId: string
+  registrantName: string
+
+  registrationChannel: RegistrationChannel | string
+
+  visitDate: string
+  expectedArrivalTime: string
+  expectedDepartureTime: string
+
+  purpose: string
+  notes: string | null
+
+  status: RegistrationStatus | string
+
+  qrToken: string | null
+
+  participants: RegistrationParticipant[]
+
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateRegistrationParticipantRequest {
+  visitorId: string
+  representative: boolean
+  notes?: string
+}
+
+export interface CreateVisitRegistrationRequest {
+  soldierId: string
+  visitDate: string
+  expectedArrivalTime: string
+  expectedDepartureTime: string
+  purpose: string
+  notes?: string
+  participants: CreateRegistrationParticipantRequest[]
+}

@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Optional;
 
 public interface VisitRegistrationRepository
                 extends JpaRepository<VisitRegistration, UUID> {
@@ -24,6 +25,8 @@ public interface VisitRegistrationRepository
 
         boolean existsByRegistrationCode(String registrationCode);
 
+        Optional<VisitRegistration> findByQrToken(String qrToken);
+
         List<VisitRegistration> findByRegistrantVisitor_IdOrderByCreatedAtDesc(
                         UUID visitorId);
 
@@ -38,5 +41,4 @@ public interface VisitRegistrationRepository
                         UUID visitorId,
                         String status);
 
- 
 }

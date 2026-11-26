@@ -7,31 +7,55 @@ import MainLayout from '../app/layouts/MainLayout'
 import LoginPage from '../features/auth/pages/LoginPage'
 import RegisterPage from '../features/auth/pages/RegisterPage'
 import DashboardPage from '../features/dashboard/pages/DashboardPage'
+import ComingSoonPage from '../features/dashboard/pages/ComingSoonPage'
+
+import RegistrationListPage from '../features/registration/pages/RegistrationListPage'
+import RegistrationDetailPage from '../features/registration/pages/RegistrationDetailPage'
 
 import ProtectedRoute from './ProtectedRoute'
-import ComingSoonPage from '../features/dashboard/pages/ComingSoonPage'
+
 function AppRouter() {
-    return (
-        <Routes>
-            {/* Trang đăng nhập và đăng ký */}
-            <Route element={<AuthLayout />}>
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-            </Route>
+  return (
+    <Routes>
+      {/* Trang đăng nhập và đăng ký */}
+      <Route element={<AuthLayout />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
 
-            {/* Các trang yêu cầu đăng nhập */}
-            <Route element={<ProtectedRoute />}>
-                <Route element={<MainLayout />}>
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                </Route>
-            </Route>
+      {/* Các trang yêu cầu đăng nhập */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<MainLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
 
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/registrations/create" element={<ComingSoonPage />} />
-            <Route path="/profile" element={<ComingSoonPage />} />
-        </Routes>
-    )
+          {/* Quản lý đăng ký thăm */}
+          <Route
+            path="/registrations"
+            element={<RegistrationListPage />}
+          />
+
+          <Route
+            path="/registrations/:id"
+            element={<RegistrationDetailPage />}
+          />
+
+          {/* Tạo đăng ký - sẽ triển khai sau */}
+          <Route
+            path="/registrations/create"
+            element={<ComingSoonPage />}
+          />
+
+          {/* Hồ sơ cá nhân */}
+          <Route path="/profile" element={<ComingSoonPage />} />
+        </Route>
+      </Route>
+
+      {/* Điều hướng mặc định */}
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+    </Routes>
+  )
 }
 
 export default AppRouter

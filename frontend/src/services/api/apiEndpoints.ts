@@ -6,6 +6,13 @@ const API_ENDPOINTS = {
     ME: '/auth/me',
     LOGOUT: '/auth/logout',
   },
+
+  REGISTRATION: {
+    BASE: '/registrations',
+    MY: '/registrations/my',
+    DETAIL: (id: string) => `/registrations/${id}`,
+    SUBMIT: (id: string) => `/registrations/${id}/submit`,
+  },
 }
 
 export default API_ENDPOINTS

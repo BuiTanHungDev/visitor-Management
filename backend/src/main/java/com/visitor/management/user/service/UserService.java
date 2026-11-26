@@ -2,6 +2,7 @@ package com.visitor.management.user.service;
 
 import com.visitor.management.user.dto.ChangePasswordRequest;
 import com.visitor.management.user.dto.CreateUserRequest;
+import com.visitor.management.user.dto.ResetPasswordRequest;
 import com.visitor.management.user.dto.UpdateUserRequest;
 import com.visitor.management.user.dto.UserResponse;
 import com.visitor.management.user.entity.User;
@@ -14,7 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.visitor.management.user.dto.ResetPasswordRequest;
 import java.util.UUID;
 
 @Service
@@ -44,8 +45,7 @@ public class UserService {
 
         user.setUsername(request.getUsername().trim());
         user.setPasswordHash(
-                passwordEncoder.encode(request.getPassword())
-        );
+                passwordEncoder.encode(request.getPassword()));
         user.setFullName(request.getFullName().trim());
         user.setEmail(email);
         user.setPhone(normalizeText(request.getPhone()));
@@ -75,8 +75,7 @@ public class UserService {
     @Transactional
     public UserResponse updateUser(
             UUID userId,
-            UpdateUserRequest request
-    ) {
+            UpdateUserRequest request) {
 
         User user = findUserById(userId);
 
@@ -85,12 +84,10 @@ public class UserService {
         if (email != null) {
 
             userRepository.findByEmailIgnoreCase(email)
-                    .filter(existingUser ->
-                            !existingUser.getId().equals(userId))
+                    .filter(existingUser -> !existingUser.getId().equals(userId))
                     .ifPresent(existingUser -> {
                         throw new IllegalArgumentException(
-                                "Email đã được sử dụng"
-                        );
+                                "Email đã được sử dụng");
                     });
         }
 
@@ -105,32 +102,40 @@ public class UserService {
     @Transactional
     public void changePassword(
             UUID userId,
-            ChangePasswordRequest request
-    ) {
+            ChangePasswordRequest request) {
 
         User user = findUserById(userId);
 
         if (!passwordEncoder.matches(
                 request.getCurrentPassword(),
-                user.getPasswordHash()
-        )) {
+                user.getPasswordHash())) {
             throw new IllegalArgumentException(
-                    "Mật khẩu hiện tại không chính xác"
-            );
+                    "Mật khẩu hiện tại không chính xác");
         }
 
         if (passwordEncoder.matches(
                 request.getNewPassword(),
-                user.getPasswordHash()
-        )) {
+                user.getPasswordHash())) {
             throw new IllegalArgumentException(
-                    "Mật khẩu mới phải khác mật khẩu hiện tại"
-            );
+                    "Mật khẩu mới phải khác mật khẩu hiện tại");
         }
 
         user.setPasswordHash(
-                passwordEncoder.encode(request.getNewPassword())
-        );
+                passwordEncoder.encode(request.getNewPassword()));
+
+        userRepository.save(user);
+    }
+
+    // ADMIN đặt lại mật khẩu cho tài khoản người dùng
+    @Transactional
+    public void resetPassword(
+            UUID userId,
+            ResetPasswordRequest request) {
+
+        User user = findUserById(userId);
+
+        user.setPasswordHash(
+                passwordEncoder.encode(request.getNewPassword()));
 
         userRepository.save(user);
     }
@@ -154,8 +159,7 @@ public class UserService {
 
         if (!"LOCKED".equals(user.getStatus())) {
             throw new IllegalArgumentException(
-                    "Tài khoản hiện không ở trạng thái bị khóa"
-            );
+                    "Tài khoản hiện không ở trạng thái bị khóa");
         }
 
         user.setStatus("ACTIVE");
@@ -167,11 +171,8 @@ public class UserService {
     private User findUserById(UUID userId) {
 
         return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Không tìm thấy tài khoản: " + userId
-                        )
-                );
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy tài khoản: " + userId));
     }
 
     // Chuyển Entity sang Response DTO
