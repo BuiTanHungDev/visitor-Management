@@ -24,50 +24,47 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AuthenticationController {
 
-    private final AuthenticationService authenticationService;
-    private final TokenRevocationService tokenRevocationService;
+        private final AuthenticationService authenticationService;
+        private final TokenRevocationService tokenRevocationService;
 
-    /**
-     * API đăng nhập bằng username hoặc email.
-     */
-    @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
-            @Valid @RequestBody LoginRequest request) {
+        /**
+         * API đăng nhập bằng username hoặc email.
+         */
+        @PostMapping("/login")
+        public ResponseEntity<LoginResponse> login(
+                        @Valid @RequestBody LoginRequest request) {
 
-        LoginResponse response =
-                authenticationService.authenticate(request);
+                LoginResponse response = authenticationService.authenticate(request);
 
-        return ResponseEntity
-                .status(HttpStatus.OK)
-                .body(response);
-    }
+                return ResponseEntity
+                                .status(HttpStatus.OK)
+                                .body(response);
+        }
 
-    /**
-     * Lấy thông tin tài khoản đang đăng nhập.
-     */
-    @GetMapping("/me")
-    public ResponseEntity<CurrentUserResponse> getCurrentUser(
-            @AuthenticationPrincipal User user) {
+        /**
+         * Lấy thông tin tài khoản đang đăng nhập.
+         */
+        @GetMapping("/me")
+        public ResponseEntity<CurrentUserResponse> getCurrentUser(
+                        @AuthenticationPrincipal User user) {
 
-        CurrentUserResponse response =
-                CurrentUserResponse.from(user);
+                CurrentUserResponse response = authenticationService.getCurrentUser(user);
 
-        return ResponseEntity.ok(response);
-    }
+                return ResponseEntity.ok(response);
+        }
 
-    /**
-     * Đăng xuất và thu hồi Access Token.
-     */
-    @PostMapping("/logout")
-    public ResponseEntity<LogoutResponse> logout(
-            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
+        /**
+         * Đăng xuất và thu hồi Access Token.
+         */
+        @PostMapping("/logout")
+        public ResponseEntity<LogoutResponse> logout(
+                        @RequestHeader(HttpHeaders.AUTHORIZATION) String authorization) {
 
-        String token = authorization.substring(7);
+                String token = authorization.substring(7);
 
-        tokenRevocationService.revokeToken(token);
+                tokenRevocationService.revokeToken(token);
 
-        return ResponseEntity.ok(
-                new LogoutResponse("Đăng xuất thành công")
-        );
-    }
+                return ResponseEntity.ok(
+                                new LogoutResponse("Đăng xuất thành công"));
+        }
 }

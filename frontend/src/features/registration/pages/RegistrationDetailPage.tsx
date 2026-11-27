@@ -1,7 +1,14 @@
 
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, RefreshCw } from 'lucide-react'
+import {
+  ArrowLeft,
+  RefreshCw,
+  Send,
+  LoaderCircle,
+  AlertCircle,
+  Pencil,
+} from 'lucide-react'
 
 import registrationService from '../services/registrationService'
 import type { VisitRegistration } from '../types/registration.types'
@@ -41,7 +48,9 @@ export default function RegistrationDetailPage() {
     useState<VisitRegistration | null>(null)
 
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [submitError, setSubmitError] = useState('')
 
   const fetchDetail = async () => {
     if (!id) {
@@ -61,6 +70,34 @@ export default function RegistrationDetailPage() {
       setError('Không thể tải thông tin đăng ký. Vui lòng thử lại.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleSubmit = async () => {
+    if (!id || !registration || registration.status !== 'DRAFT') {
+      return
+    }
+
+    const confirmed = window.confirm(
+      'Bạn có chắc chắn muốn gửi đăng ký này không? Sau khi gửi thành công, hệ thống sẽ cấp mã QR cho lượt thăm.'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setSubmitting(true)
+      setSubmitError('')
+
+      const updatedRegistration = await registrationService.submit(id)
+
+      setRegistration(updatedRegistration)
+    } catch (err) {
+      console.error('Không thể gửi đăng ký:', err)
+      setSubmitError(
+        'Gửi đăng ký không thành công. Vui lòng kiểm tra lại thông tin và thử lại.'
+      )
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -137,6 +174,59 @@ export default function RegistrationDetailPage() {
           </span>
         </div>
       </div>
+
+      {/* Thao tác bản nháp */}
+      {registration.status === 'DRAFT' && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-semibold text-blue-900">
+                Đăng ký chưa được gửi
+              </h2>
+
+              <p className="mt-1 text-sm text-blue-700">
+                Bạn có thể chỉnh sửa thông tin hoặc gửi đăng ký chính thức.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Link
+                to={`/registrations/${registration.id}/edit`}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600 bg-white px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                <Pencil size={18} />
+                Chỉnh sửa
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => void handleSubmit()}
+                disabled={submitting}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {submitting ? (
+                  <>
+                    <LoaderCircle size={18} className="animate-spin" />
+                    Đang gửi...
+                  </>
+                ) : (
+                  <>
+                    <Send size={18} />
+                    Gửi đăng ký
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {submitError && (
+            <div className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              <AlertCircle size={18} className="mt-0.5 shrink-0" />
+              <p>{submitError}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Nội dung */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">

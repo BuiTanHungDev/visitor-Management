@@ -63,3 +63,19 @@ export interface CreateVisitRegistrationRequest {
   notes?: string
   participants: CreateRegistrationParticipantRequest[]
 }
+export interface AvailableSoldier {
+  soldierId: string
+  serviceNumber: string
+  fullName: string
+  rankName: string | null
+  positionTitle: string | null
+}
+
+export interface RelatedVisitor {
+  visitorId: string
+  fullName: string
+  phone: string | null
+  relationshipType: string
+  note: string | null
+}
+

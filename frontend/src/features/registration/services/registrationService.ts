@@ -21,7 +21,20 @@ const registrationService = {
 
     return response.data
   },
+  /**
+ * Cập nhật đăng ký thăm ở trạng thái DRAFT.
+ */
+  async updateDraft(
+    id: string,
+    request: CreateVisitRegistrationRequest,
+  ): Promise<VisitRegistration> {
+    const response = await axiosClient.put<VisitRegistration>(
+      API_ENDPOINTS.REGISTRATION.DETAIL(id),
+      request,
+    )
 
+    return response.data
+  },
   /**
    * Gửi đăng ký và nhận QR Token.
    */
@@ -56,6 +69,7 @@ const registrationService = {
 
     return response.data
   },
+
 }
 
 export default registrationService

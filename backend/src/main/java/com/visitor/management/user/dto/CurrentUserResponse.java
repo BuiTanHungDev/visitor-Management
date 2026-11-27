@@ -2,6 +2,7 @@
 package com.visitor.management.user.dto;
 
 import com.visitor.management.user.entity.User;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -13,6 +14,7 @@ import java.util.UUID;
 public class CurrentUserResponse {
 
     private UUID userId;
+    private UUID visitorId;
     private String username;
     private String fullName;
     private String email;
@@ -20,7 +22,7 @@ public class CurrentUserResponse {
     private List<String> roles;
     private List<String> permissions;
 
-    public static CurrentUserResponse from(User user) {
+    public static CurrentUserResponse from(User user, UUID visitorId) {
 
         // Lấy danh sách Role.
         List<String> roles = user.getUserRoles()
@@ -47,6 +49,7 @@ public class CurrentUserResponse {
 
         return CurrentUserResponse.builder()
                 .userId(user.getId())
+                .visitorId(visitorId)
                 .username(user.getUsername())
                 .fullName(user.getFullName())
                 .email(user.getEmail())

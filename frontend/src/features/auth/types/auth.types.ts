@@ -33,8 +33,10 @@ export interface RegisterResponse {
   createdAt: string
 }
 
+
 export interface CurrentUser {
   userId: string
+  visitorId: string | null
   username: string | null
   fullName: string
   email: string | null
@@ -42,6 +44,7 @@ export interface CurrentUser {
   roles: string[]
   permissions: string[]
 }
+
 
 export interface LogoutResponse {
   message: string

@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/registrations")
 @RequiredArgsConstructor
@@ -51,6 +52,20 @@ public class RegistrationController {
             @AuthenticationPrincipal User currentUser) {
 
         VisitRegistrationResponse response = registrationService.submit(id, currentUser);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Cập nhật đăng ký thăm khách đang ở trạng thái DRAFT.
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<VisitRegistrationResponse> updateDraft(
+            @PathVariable UUID id,
+            @Valid @RequestBody CreateVisitRegistrationRequest request,
+            @AuthenticationPrincipal User currentUser) {
+
+        VisitRegistrationResponse response = registrationService.updateDraft(id, request, currentUser);
 
         return ResponseEntity.ok(response);
     }
