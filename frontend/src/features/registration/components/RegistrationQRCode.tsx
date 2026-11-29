@@ -1,12 +1,12 @@
 
-import { useRef } from "react";
-import { QRCodeCanvas } from "qrcode.react";
-import { Download, QrCode } from "lucide-react";
+import { useRef, useState } from 'react'
+import { QRCodeCanvas } from 'qrcode.react'
+import { Download, QrCode, CheckCircle2 } from 'lucide-react'
 
 interface RegistrationQRCodeProps {
-  qrToken: string | null;
-  registrationCode: string;
-  status: string;
+  qrToken: string | null
+  registrationCode: string
+  status: string
 }
 
 export default function RegistrationQRCode({
@@ -14,25 +14,35 @@ export default function RegistrationQRCode({
   registrationCode,
   status,
 }: RegistrationQRCodeProps) {
-  const qrRef = useRef<HTMLCanvasElement>(null);
+  const qrRef = useRef<HTMLCanvasElement>(null)
+  const [downloadError, setDownloadError] = useState('')
 
   const handleDownload = () => {
-    const canvas = qrRef.current;
+    const canvas = qrRef.current
 
-    if (!canvas || !qrToken) return;
+    if (!canvas || !qrToken) {
+      setDownloadError('Không thể tạo ảnh QR. Vui lòng thử lại.')
+      return
+    }
 
-    const imageUrl = canvas.toDataURL("image/png");
+    try {
+      setDownloadError('')
 
-    const link = document.createElement("a");
-    link.href = imageUrl;
-    link.download = `QR-${registrationCode}.png`;
+      const imageUrl = canvas.toDataURL('image/png')
 
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
+      const link = document.createElement('a')
+      link.href = imageUrl
+      link.download = `QR-${registrationCode}.png`
 
-  if (status !== "SUBMITTED" || !qrToken) {
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    } catch {
+      setDownloadError('Tải mã QR thất bại. Vui lòng thử lại.')
+    }
+  }
+
+  if (status !== 'SUBMITTED' || !qrToken) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
         <QrCode className="mx-auto mb-3 h-10 w-10 text-gray-400" />
@@ -45,7 +55,7 @@ export default function RegistrationQRCode({
           Mã QR sẽ được cấp sau khi bạn gửi đăng ký thành công.
         </p>
       </div>
-    );
+    )
   }
 
   return (
@@ -69,7 +79,7 @@ export default function RegistrationQRCode({
           <QRCodeCanvas
             ref={qrRef}
             value={qrToken}
-            size={256}
+            size={320}
             level="H"
             marginSize={4}
             title={`QR ${registrationCode}`}
@@ -78,6 +88,11 @@ export default function RegistrationQRCode({
       </div>
 
       <div className="mt-5 text-center">
+        <div className="mb-2 flex items-center justify-center gap-1 text-sm font-medium text-green-700">
+          <CheckCircle2 className="h-4 w-4" />
+          Đăng ký đã được gửi thành công
+        </div>
+
         <p className="text-xs text-gray-500">
           Mã đăng ký
         </p>
@@ -96,9 +111,15 @@ export default function RegistrationQRCode({
         Tải mã QR về thiết bị
       </button>
 
+      {downloadError && (
+        <p className="mt-3 text-center text-sm text-red-600">
+          {downloadError}
+        </p>
+      )}
+
       <p className="mt-3 text-center text-xs text-gray-500">
         Vui lòng lưu mã QR và xuất trình khi làm thủ tục tại cổng.
       </p>
     </div>
-  );
+  )
 }

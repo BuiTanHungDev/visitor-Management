@@ -69,6 +69,9 @@ export interface AvailableSoldier {
   fullName: string
   rankName: string | null
   positionTitle: string | null
+  unitId: string
+  unitName: string
+  unitPath: string
 }
 
 export interface RelatedVisitor {
@@ -79,3 +82,17 @@ export interface RelatedVisitor {
   note: string | null
 }
 
+export interface AvailableSoldierSearchParams {
+  keyword?: string
+  rankName?: string
+  positionTitle?: string
+  unitId?: string
+}
+
+export interface OrganizationUnitTree {
+  unitId: string
+  unitCode: string
+  unitName: string
+  unitType: string
+  children: OrganizationUnitTree[]
+}

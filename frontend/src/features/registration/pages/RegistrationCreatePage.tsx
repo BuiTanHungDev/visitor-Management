@@ -6,6 +6,9 @@ import {
   Save,
   Send,
   CalendarDays,
+  Search,
+  RotateCcw,
+  CheckCircle2,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -19,6 +22,7 @@ import type {
   RelatedVisitor,
   CreateVisitRegistrationRequest,
   VisitRegistration,
+  OrganizationUnitTree,
 } from '../types/registration.types'
 
 // Lấy ngày hiện tại theo múi giờ địa phương.
@@ -44,7 +48,30 @@ export default function RegistrationCreatePage() {
   // Danh sách quân nhân và thân nhân.
   const [soldiers, setSoldiers] = useState<AvailableSoldier[]>([])
   const [visitors, setVisitors] = useState<RelatedVisitor[]>([])
+  // Kết quả tìm kiếm quân nhân.
+  const [searchResults, setSearchResults] =
+    useState<AvailableSoldier[]>([])
 
+  // Cây đơn vị.
+  const [unitTree, setUnitTree] =
+    useState<OrganizationUnitTree[]>([])
+
+  // Bộ lọc tìm kiếm.
+  const [searchKeyword, setSearchKeyword] = useState('')
+  const [rankFilter, setRankFilter] = useState('')
+  const [positionFilter, setPositionFilter] = useState('')
+
+  // Lựa chọn đơn vị theo từng cấp.
+  const [selectedUnitIds, setSelectedUnitIds] =
+    useState<string[]>([])
+
+  const [searchingSoldiers, setSearchingSoldiers] =
+    useState(false)
+
+  const [loadingUnitTree, setLoadingUnitTree] =
+    useState(true)
+
+  const [unitTreeError, setUnitTreeError] = useState('')
   // Dữ liệu lựa chọn.
   const [selectedSoldierId, setSelectedSoldierId] = useState('')
   const [selectedVisitorIds, setSelectedVisitorIds] = useState<string[]>([])
@@ -78,6 +105,7 @@ export default function RegistrationCreatePage() {
 
         const data = await registrationLookupService.getAvailableSoldiers()
         setSoldiers(data)
+        setSearchResults(data)
       } catch {
         setError('Không thể tải danh sách quân nhân. Vui lòng thử lại.')
       } finally {
@@ -86,6 +114,28 @@ export default function RegistrationCreatePage() {
     }
 
     void fetchSoldiers()
+  }, [])
+  // Tải cây đơn vị.
+  useEffect(() => {
+    const fetchUnitTree = async () => {
+      try {
+        setLoadingUnitTree(true)
+        setUnitTreeError('')
+
+        const data =
+          await registrationLookupService.getOrganizationUnitTree()
+
+        setUnitTree(data)
+      } catch {
+        setUnitTreeError(
+          'Không thể tải danh sách đơn vị. Bạn vẫn có thể tìm kiếm theo tên quân nhân.',
+        )
+      } finally {
+        setLoadingUnitTree(false)
+      }
+    }
+
+    void fetchUnitTree()
   }, [])
   // Tải thông tin bản nháp khi mở trang chỉnh sửa.
   useEffect(() => {
@@ -195,11 +245,109 @@ export default function RegistrationCreatePage() {
       cancelled = true
     }
   }, [selectedSoldierId, currentVisitorId])
+  // Lấy đơn vị đang được chọn ở cấp sâu nhất.
+  const selectedUnitId =
+    selectedUnitIds.length > 0
+      ? selectedUnitIds[selectedUnitIds.length - 1]
+      : ''
 
+  // Tạo danh sách các cấp đơn vị để hiển thị bộ lọc.
+  const unitLevels: OrganizationUnitTree[][] = []
+
+  let currentUnits = unitTree
+
+  for (let level = 0; level < 5; level++) {
+    unitLevels.push(currentUnits)
+
+    const selectedId = selectedUnitIds[level]
+
+    const selectedUnit = currentUnits.find(
+      (unit) => unit.unitId === selectedId,
+    )
+
+    currentUnits = selectedUnit?.children ?? []
+  }
+
+  // Nhãn các cấp đơn vị.
+  const unitLevelLabels = [
+    'Trung đoàn / Đơn vị',
+    'Tiểu đoàn',
+    'Đại đội',
+    'Trung đội',
+    'Tiểu đội',
+  ]
+
+  // Thay đổi đơn vị ở một cấp.
+  // Các cấp bên dưới sẽ được đặt lại.
+  const handleUnitChange = (level: number, unitId: string) => {
+    setSelectedUnitIds((current) => {
+      const next = current.slice(0, level)
+
+      if (unitId) {
+        next.push(unitId)
+      }
+
+      return next
+    })
+  }
+
+  // Tìm kiếm quân nhân theo các điều kiện.
+  const handleSearchSoldiers = async () => {
+    try {
+      setSearchingSoldiers(true)
+      setError('')
+
+      const data =
+        await registrationLookupService.getAvailableSoldiers({
+          keyword: searchKeyword.trim() || undefined,
+          rankName: rankFilter.trim() || undefined,
+          positionTitle: positionFilter.trim() || undefined,
+          unitId: selectedUnitId || undefined,
+        })
+
+      setSearchResults(data)
+    } catch {
+      setError('Không thể tìm kiếm quân nhân. Vui lòng thử lại.')
+    } finally {
+      setSearchingSoldiers(false)
+    }
+  }
+
+  // Xóa bộ lọc và tải lại danh sách.
+  const handleResetSoldierFilters = async () => {
+    setSearchKeyword('')
+    setRankFilter('')
+    setPositionFilter('')
+    setSelectedUnitIds([])
+
+    try {
+      setSearchingSoldiers(true)
+      setError('')
+
+      const data =
+        await registrationLookupService.getAvailableSoldiers()
+
+      setSearchResults(data)
+    } catch {
+      setError('Không thể tải lại danh sách quân nhân.')
+    } finally {
+      setSearchingSoldiers(false)
+    }
+  }
   const selectedSoldier = soldiers.find(
+
     (soldier) => soldier.soldierId === selectedSoldierId,
   )
-
+  // Giữ quân nhân đang chọn trong danh sách,
+  // kể cả khi bộ lọc hiện tại không trả về quân nhân đó.
+  // Dạng select option thôi
+  // const soldierOptions =
+  //   selectedSoldier &&
+  //     !searchResults.some(
+  //       (soldier) => soldier.soldierId === selectedSoldierId,
+  //     )
+  //     ? [selectedSoldier, ...searchResults]
+  //     : searchResults
   const currentVisitor = visitors.find(
     (visitor) => visitor.visitorId === currentVisitorId,
   )
@@ -406,43 +554,251 @@ export default function RegistrationCreatePage() {
           1. Thông tin quân nhân
         </h2>
 
+
         <label
-          htmlFor="soldier"
+          htmlFor="soldierKeyword"
           className="mb-2 block text-sm font-medium text-gray-700"
         >
-          Chọn quân nhân <span className="text-red-500">*</span>
+          Tìm kiếm quân nhân
         </label>
 
-        {loadingSoldiers ? (
-          <div className="flex items-center gap-2 py-3 text-sm text-gray-500">
-            <LoaderCircle size={18} className="animate-spin" />
-            Đang tải danh sách quân nhân...
-          </div>
-        ) : soldiers.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            Không tìm thấy quân nhân có quan hệ hợp lệ.
-          </p>
-        ) : (
-          <select
-            id="soldier"
-            value={selectedSoldierId}
-            disabled={isProcessing}
-            onChange={(event) => setSelectedSoldierId(event.target.value)}
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-          >
-            <option value="">-- Chọn quân nhân --</option>
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              id="soldierKeyword"
+              type="text"
+              value={searchKeyword}
+              disabled={isProcessing || searchingSoldiers}
+              onChange={(event) => setSearchKeyword(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  void handleSearchSoldiers()
+                }
+              }}
+              placeholder="Nhập tên hoặc mã quân nhân..."
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
 
-            {soldiers.map((soldier) => (
-              <option
-                key={soldier.soldierId}
-                value={soldier.soldierId}
-              >
-                {soldier.rankName || 'Chưa có cấp bậc'} - {soldier.fullName}
-                {' '}({soldier.serviceNumber})
-              </option>
-            ))}
-          </select>
-        )}
+            <input
+              type="text"
+              value={rankFilter}
+              disabled={isProcessing || searchingSoldiers}
+              onChange={(event) => setRankFilter(event.target.value)}
+              placeholder="Lọc theo cấp bậc..."
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
+
+            <input
+              type="text"
+              value={positionFilter}
+              disabled={isProcessing || searchingSoldiers}
+              onChange={(event) => setPositionFilter(event.target.value)}
+              placeholder="Lọc theo chức vụ..."
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:col-span-2"
+            />
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-700">
+              Lọc theo đơn vị
+            </p>
+
+            {loadingUnitTree ? (
+              <div className="flex items-center gap-2 text-sm text-gray-500">
+                <LoaderCircle size={16} className="animate-spin" />
+                Đang tải cây đơn vị...
+              </div>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {unitLevels.map((units, level) => {
+                  if (level > 0 && units.length === 0) {
+                    return null
+                  }
+
+                  return (
+                    <select
+                      key={level}
+                      value={selectedUnitIds[level] ?? ''}
+                      disabled={isProcessing || searchingSoldiers}
+                      onChange={(event) =>
+                        handleUnitChange(level, event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    >
+                      <option value="">
+                        -- {unitLevelLabels[level]} --
+                      </option>
+
+                      {units.map((unit) => (
+                        <option key={unit.unitId} value={unit.unitId}>
+                          {unit.unitName}
+                        </option>
+                      ))}
+                    </select>
+                  )
+                })}
+              </div>
+            )}
+
+            {unitTreeError && (
+              <p className="mt-2 text-sm text-amber-600">
+                {unitTreeError}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={isProcessing || searchingSoldiers}
+              onClick={() => void handleSearchSoldiers()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {searchingSoldiers ? (
+                <LoaderCircle size={18} className="animate-spin" />
+              ) : (
+                <Search size={18} />
+              )}
+              Tìm kiếm
+            </button>
+
+            <button
+              type="button"
+              disabled={isProcessing || searchingSoldiers}
+              onClick={() => void handleResetSoldierFilters()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            >
+              <RotateCcw size={18} />
+              Xóa bộ lọc
+            </button>
+          </div>
+        </div>
+
+
+        <div className="mt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-gray-800">
+                Danh sách quân nhân
+              </h3>
+              <p className="mt-1 text-xs text-gray-500">
+                Chọn quân nhân muốn đăng ký thăm trong danh sách bên dưới.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+              {searchResults.length} kết quả
+            </span>
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-gray-200">
+            {loadingSoldiers || searchingSoldiers ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
+                <LoaderCircle size={18} className="animate-spin" />
+                Đang tìm kiếm quân nhân...
+              </div>
+            ) : searchResults.length === 0 ? (
+              <div className="py-10 text-center">
+                <Users className="mx-auto mb-3 text-gray-300" size={36} />
+                <p className="font-medium text-gray-700">
+                  Không tìm thấy quân nhân
+                </p>
+                <p className="mt-1 text-sm text-gray-500">
+                  Không có quân nhân phù hợp với điều kiện tìm kiếm.
+                  Hãy thử thay đổi từ khóa hoặc bộ lọc.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[750px] text-left text-sm">
+                  <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                    <tr>
+                      <th className="px-4 py-3">Quân nhân</th>
+                      <th className="px-4 py-3">Mã quân nhân</th>
+                      <th className="px-4 py-3">Cấp bậc</th>
+                      <th className="px-4 py-3">Chức vụ</th>
+                      <th className="px-4 py-3">Đơn vị</th>
+                      <th className="px-4 py-3 text-center">Thao tác</th>
+                    </tr>
+                  </thead>
+
+                  <tbody className="divide-y divide-gray-100">
+                    {searchResults.map((soldier) => {
+                      const isSelected =
+                        selectedSoldierId === soldier.soldierId
+
+                      return (
+                        <tr
+                          key={soldier.soldierId}
+                          className={
+                            isSelected
+                              ? 'bg-blue-50'
+                              : 'hover:bg-gray-50'
+                          }
+                        >
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-gray-900">
+                              {soldier.fullName}
+                            </div>
+                            {isSelected && (
+                              <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700">
+                                <CheckCircle2 size={13} />
+                                Đang được chọn
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-3 text-gray-600">
+                            {soldier.serviceNumber}
+                          </td>
+
+                          <td className="px-4 py-3 text-gray-600">
+                            {soldier.rankName || 'Chưa cập nhật'}
+                          </td>
+
+                          <td className="px-4 py-3 text-gray-600">
+                            {soldier.positionTitle || 'Chưa cập nhật'}
+                          </td>
+
+                          <td className="px-4 py-3 text-gray-600">
+                            {soldier.unitName || 'Chưa cập nhật'}
+                          </td>
+
+                          <td className="px-4 py-3 text-center">
+                            <button
+                              type="button"
+                              disabled={isProcessing}
+                              onClick={() =>
+                                setSelectedSoldierId(soldier.soldierId)
+                              }
+                              className={
+                                isSelected
+                                  ? 'inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-2 text-xs font-semibold text-blue-700'
+                                  : 'rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
+                              }
+                            >
+                              {isSelected ? (
+                                <>
+                                  <CheckCircle2 size={14} />
+                                  Đã chọn
+                                </>
+                              ) : (
+                                'Chọn quân nhân'
+                              )}
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+
 
         {selectedSoldier && (
           <div className="mt-4 rounded-lg bg-blue-50 p-4">
@@ -464,6 +820,10 @@ export default function RegistrationCreatePage() {
               <p>
                 <span className="font-medium">Chức vụ:</span>{' '}
                 {selectedSoldier.positionTitle || 'Chưa cập nhật'}
+              </p>
+              <p className="sm:col-span-2">
+                <span className="font-medium">Đơn vị:</span>{' '}
+                {selectedSoldier.unitPath || selectedSoldier.unitName}
               </p>
             </div>
           </div>

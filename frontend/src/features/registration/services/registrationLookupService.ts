@@ -1,19 +1,38 @@
+
 import axiosClient from '../../../services/api/axiosClient'
 import API_ENDPOINTS from '../../../services/api/apiEndpoints'
 
 import type {
   AvailableSoldier,
+  AvailableSoldierSearchParams,
+  OrganizationUnitTree,
   RelatedVisitor,
 } from '../types/registration.types'
 
 const registrationLookupService = {
   /**
-   * Lấy danh sách quân nhân mà thân nhân
-   * hiện tại có thể đăng ký thăm.
+   * Tìm kiếm quân nhân mà thân nhân hiện tại
+   * có thể đăng ký thăm.
    */
-  async getAvailableSoldiers(): Promise<AvailableSoldier[]> {
+  async getAvailableSoldiers(
+    params: AvailableSoldierSearchParams = {},
+  ): Promise<AvailableSoldier[]> {
     const response = await axiosClient.get<AvailableSoldier[]>(
       API_ENDPOINTS.SOLDIER.AVAILABLE_FOR_VISIT,
+      {
+        params,
+      },
+    )
+
+    return response.data
+  },
+
+  /**
+   * Lấy cây đơn vị ACTIVE.
+   */
+  async getOrganizationUnitTree(): Promise<OrganizationUnitTree[]> {
+    const response = await axiosClient.get<OrganizationUnitTree[]>(
+      '/api/v1/organization-units/tree',
     )
 
     return response.data

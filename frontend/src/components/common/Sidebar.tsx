@@ -2,6 +2,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
+  ClipboardList,
   ClipboardPlus,
   Users,
 } from 'lucide-react'
@@ -13,18 +14,28 @@ const menuItems = [
     path: '/dashboard',
     icon: LayoutDashboard,
     permission: null,
+    end: true,
   },
   {
-    label: 'Đăng ký thăm khách',
+    label: 'Danh sách đăng ký',
+    path: '/registrations',
+    icon: ClipboardList,
+    permission: 'REGISTRATION_CREATE',
+    end: true,
+  },
+  {
+    label: 'Tạo đăng ký thăm',
     path: '/registrations/create',
     icon: ClipboardPlus,
     permission: 'REGISTRATION_CREATE',
+    end: true,
   },
   {
     label: 'Thông tin cá nhân',
     path: '/profile',
     icon: Users,
     permission: null,
+    end: true,
   },
 ]
 
@@ -39,15 +50,18 @@ function Sidebar() {
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
+      {/* Logo và tên hệ thống */}
       <div className="border-b border-slate-200 px-6 py-5">
         <h1 className="text-lg font-bold text-slate-900">
           Quản lý thăm khách
         </h1>
+
         <p className="mt-1 text-xs text-slate-500">
           Hệ thống quản lý thân nhân
         </p>
       </div>
 
+      {/* Menu điều hướng */}
       <nav className="flex-1 space-y-1 px-3 py-5">
         {visibleItems.map((item) => {
           const Icon = item.icon
@@ -56,6 +70,7 @@ function Sidebar() {
             <NavLink
               key={item.path}
               to={item.path}
+              end={item.end}
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition ${
                   isActive
@@ -71,6 +86,7 @@ function Sidebar() {
         })}
       </nav>
 
+      {/* Footer */}
       <div className="border-t border-slate-200 p-4">
         <p className="text-xs text-slate-400">
           Phiên bản 1.0.0
