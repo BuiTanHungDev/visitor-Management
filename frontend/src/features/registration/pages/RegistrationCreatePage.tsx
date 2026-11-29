@@ -19,7 +19,7 @@ import registrationService from '../services/registrationService'
 
 import type {
   AvailableSoldier,
-  RelatedVisitor,
+  CreateRegistrationParticipantRequest,
   CreateVisitRegistrationRequest,
   VisitRegistration,
   OrganizationUnitTree,
@@ -45,9 +45,8 @@ export default function RegistrationCreatePage() {
 
   const currentVisitorId = user?.visitorId ?? ''
 
-  // Danh sách quân nhân và thân nhân.
+  // Danh sách quân nhân.
   const [soldiers, setSoldiers] = useState<AvailableSoldier[]>([])
-  const [visitors, setVisitors] = useState<RelatedVisitor[]>([])
   // Kết quả tìm kiếm quân nhân.
   const [searchResults, setSearchResults] =
     useState<AvailableSoldier[]>([])
@@ -74,7 +73,7 @@ export default function RegistrationCreatePage() {
   const [unitTreeError, setUnitTreeError] = useState('')
   // Dữ liệu lựa chọn.
   const [selectedSoldierId, setSelectedSoldierId] = useState('')
-  const [selectedVisitorIds, setSelectedVisitorIds] = useState<string[]>([])
+  const [participants, setParticipants] = useState<CreateRegistrationParticipantRequest[]>([])
 
   // Thông tin lượt thăm.
   const [visitDate, setVisitDate] = useState(getToday())
@@ -90,7 +89,6 @@ export default function RegistrationCreatePage() {
     useState(Boolean(id))
   // Trạng thái xử lý.
   const [loadingSoldiers, setLoadingSoldiers] = useState(true)
-  const [loadingVisitors, setLoadingVisitors] = useState(false)
   const [processing, setProcessing] = useState<'draft' | 'submit' | null>(null)
 
   const [error, setError] = useState('')
@@ -169,6 +167,19 @@ export default function RegistrationCreatePage() {
         setExpectedDepartureTime(data.expectedDepartureTime.slice(0, 5))
         setPurpose(data.purpose)
         setNotes(data.notes ?? '')
+        setParticipants(
+          (data.participants ?? [])
+            .filter((participant) => !participant.representative)
+            .map((participant) => ({
+              fullName: participant.fullName ?? '',
+              dateOfBirth: participant.dateOfBirth ?? '',
+              identityDocumentType: participant.identityDocumentType ?? 'CCCD',
+              identityDocumentNumber: participant.identityDocumentNumber ?? '',
+              relationshipType: participant.relationshipType ?? '',
+              phone: participant.phone ?? undefined,
+              notes: participant.notes ?? undefined,
+            })),
+        )
       } catch {
         if (!cancelled) {
           setError(
@@ -188,63 +199,6 @@ export default function RegistrationCreatePage() {
       cancelled = true
     }
   }, [id])
-  // Lấy danh sách thân nhân khi chọn quân nhân.
-  useEffect(() => {
-    if (!selectedSoldierId) {
-      setVisitors([])
-      setSelectedVisitorIds([])
-      return
-    }
-
-    let cancelled = false
-
-    const fetchVisitors = async () => {
-      try {
-        setLoadingVisitors(true)
-        setError('')
-        setVisitors([])
-        setSelectedVisitorIds([])
-
-        const data =
-          await registrationLookupService.getRelatedVisitors(
-            selectedSoldierId,
-          )
-
-        if (cancelled) return
-
-        setVisitors(data)
-
-        // Tự động chọn người đang đăng nhập làm người đại diện.
-        if (currentVisitorId) {
-          const currentVisitorExists = data.some(
-            (visitor) => visitor.visitorId === currentVisitorId,
-          )
-
-          if (currentVisitorExists) {
-            setSelectedVisitorIds([currentVisitorId])
-          } else {
-            setError(
-              'Hồ sơ thân nhân đang đăng nhập không nằm trong danh sách quan hệ hợp lệ với quân nhân này. Vui lòng liên hệ quản trị viên.',
-            )
-          }
-        }
-      } catch {
-        if (!cancelled) {
-          setError('Không thể tải danh sách thân nhân. Vui lòng thử lại.')
-        }
-      } finally {
-        if (!cancelled) {
-          setLoadingVisitors(false)
-        }
-      }
-    }
-
-    void fetchVisitors()
-
-    return () => {
-      cancelled = true
-    }
-  }, [selectedSoldierId, currentVisitorId])
   // Lấy đơn vị đang được chọn ở cấp sâu nhất.
   const selectedUnitId =
     selectedUnitIds.length > 0
@@ -348,19 +302,41 @@ export default function RegistrationCreatePage() {
   //     )
   //     ? [selectedSoldier, ...searchResults]
   //     : searchResults
-  const currentVisitor = visitors.find(
-    (visitor) => visitor.visitorId === currentVisitorId,
-  )
+  // Thêm một biểu mẫu người đi cùng.
+  const handleAddParticipant = () => {
+    setParticipants((current) => [
+      ...current,
+      {
+        fullName: '',
+        dateOfBirth: '',
+        identityDocumentType: 'CCCD',
+        identityDocumentNumber: '',
+        relationshipType: '',
+        phone: '',
+        notes: '',
+      },
+    ])
+  }
 
-  // Chọn hoặc bỏ chọn thân nhân.
-  const handleVisitorChange = (visitorId: string) => {
-    // Không cho phép bỏ chọn người đại diện.
-    if (visitorId === currentVisitorId) return
+  // Cập nhật một trường của người đi cùng.
+  const handleParticipantChange = (
+    index: number,
+    field: keyof CreateRegistrationParticipantRequest,
+    value: string,
+  ) => {
+    setParticipants((current) =>
+      current.map((participant, participantIndex) =>
+        participantIndex === index
+          ? { ...participant, [field]: value }
+          : participant,
+      ),
+    )
+  }
 
-    setSelectedVisitorIds((current) =>
-      current.includes(visitorId)
-        ? current.filter((id) => id !== visitorId)
-        : [...current, visitorId],
+  // Xóa một người đi cùng khỏi danh sách.
+  const handleRemoveParticipant = (index: number) => {
+    setParticipants((current) =>
+      current.filter((_, participantIndex) => participantIndex !== index),
     )
   }
 
@@ -405,21 +381,39 @@ export default function RegistrationCreatePage() {
       return null
     }
 
-    if (selectedVisitorIds.length === 0) {
-      setError('Vui lòng chọn ít nhất một thân nhân tham gia.')
-      return null
-    }
+    for (let index = 0; index < participants.length; index += 1) {
+      const participant = participants[index]
+      const personNumber = index + 1
 
-    if (!selectedVisitorIds.includes(currentVisitorId)) {
-      setError('Người đăng nhập phải là người đại diện đăng ký.')
-      return null
-    }
+      if (!participant.fullName.trim()) {
+        setError(`Vui lòng nhập họ tên người đi cùng thứ ${personNumber}.`)
+        return null
+      }
 
-    if (!currentVisitor) {
-      setError(
-        'Không tìm thấy hồ sơ thân nhân của người đăng nhập trong danh sách.',
-      )
-      return null
+      if (!participant.dateOfBirth) {
+        setError(`Vui lòng nhập ngày sinh người đi cùng thứ ${personNumber}.`)
+        return null
+      }
+
+      if (participant.dateOfBirth > getToday()) {
+        setError(`Ngày sinh người đi cùng thứ ${personNumber} không hợp lệ.`)
+        return null
+      }
+
+      if (!participant.identityDocumentType.trim()) {
+        setError(`Vui lòng chọn loại giấy tờ người đi cùng thứ ${personNumber}.`)
+        return null
+      }
+
+      if (!participant.identityDocumentNumber.trim()) {
+        setError(`Vui lòng nhập số CCCD/giấy tờ người đi cùng thứ ${personNumber}.`)
+        return null
+      }
+
+      if (!participant.relationshipType.trim()) {
+        setError(`Vui lòng nhập quan hệ với quân nhân của người đi cùng thứ ${personNumber}.`)
+        return null
+      }
     }
 
     const request: CreateVisitRegistrationRequest = {
@@ -429,9 +423,16 @@ export default function RegistrationCreatePage() {
       expectedDepartureTime,
       purpose: purpose.trim(),
       notes: notes.trim() || undefined,
-      participants: selectedVisitorIds.map((visitorId) => ({
-        visitorId,
-        representative: visitorId === currentVisitorId,
+      // Backend tự thêm người đại diện từ tài khoản đăng nhập.
+      // Mảng này chỉ chứa người đi cùng nhập thông tin trực tiếp.
+      participants: participants.map((participant) => ({
+        fullName: participant.fullName.trim(),
+        dateOfBirth: participant.dateOfBirth,
+        identityDocumentType: participant.identityDocumentType.trim(),
+        identityDocumentNumber: participant.identityDocumentNumber.trim(),
+        relationshipType: participant.relationshipType.trim(),
+        phone: participant.phone?.trim() || undefined,
+        notes: participant.notes?.trim() || undefined,
       })),
     }
 
@@ -830,89 +831,202 @@ export default function RegistrationCreatePage() {
         )}
       </section>
 
-      {/* 2. Thân nhân tham gia */}
+      {/* 2. Người đại diện và người đi cùng */}
       <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="mb-5 flex items-center gap-2">
           <Users size={20} className="text-blue-600" />
-
           <h2 className="text-lg font-semibold text-gray-900">
-            2. Thân nhân tham gia thăm
+            2. Thành phần thân nhân tham gia
           </h2>
         </div>
 
-        {!selectedSoldierId ? (
-          <p className="text-sm text-gray-500">
-            Vui lòng chọn quân nhân trước.
-          </p>
-        ) : loadingVisitors ? (
-          <div className="flex items-center gap-2 py-3 text-sm text-gray-500">
-            <LoaderCircle size={18} className="animate-spin" />
-            Đang tải danh sách thân nhân...
+        <div className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-semibold text-blue-900">Người đại diện</p>
+            <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
+              Tự động
+            </span>
           </div>
-        ) : visitors.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            Không có thân nhân nào có quan hệ hợp lệ.
+          <p className="mt-1 text-sm text-blue-800">
+            Người đại diện được lấy từ tài khoản thân nhân đang đăng nhập. Không cần nhập lại thông tin.
+          </p>
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-gray-900">Danh sách người đi cùng</h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Nhập thông tin giấy tờ và cá nhân của từng người. Người đi cùng không cần có tài khoản.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!selectedSoldierId || isProcessing}
+            onClick={handleAddParticipant}
+            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Users size={16} />
+            + Thêm người đi cùng
+          </button>
+        </div>
+
+        {!selectedSoldierId ? (
+          <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+            Vui lòng chọn quân nhân trước khi nhập người đi cùng.
+          </p>
+        ) : participants.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500">
+            Chưa có người đi cùng. Bấm “+ Thêm người đi cùng” để nhập thông tin.
           </p>
         ) : (
-          <div className="space-y-3">
-            {visitors.map((visitor) => {
-              const isRepresentative =
-                visitor.visitorId === currentVisitorId
+          <div className="space-y-5">
+            {participants.map((participant, index) => (
+              <div
+                key={index}
+                className="rounded-xl border border-gray-200 p-4"
+              >
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <h4 className="font-semibold text-gray-900">
+                    Người đi cùng {index + 1}
+                  </h4>
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => handleRemoveParticipant(index)}
+                    className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                  >
+                    Xóa người này
+                  </button>
+                </div>
 
-              return (
-                <label
-                  key={visitor.visitorId}
-                  className={`flex items-start gap-3 rounded-lg border p-4 transition ${isRepresentative
-                    ? 'border-blue-300 bg-blue-50'
-                    : 'border-gray-200 hover:bg-gray-50'
-                    }`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedVisitorIds.includes(visitor.visitorId)}
-                    disabled={isRepresentative || isProcessing}
-                    onChange={() => handleVisitorChange(visitor.visitorId)}
-                    className="mt-1 h-4 w-4 accent-blue-600"
-                  />
-
-                  <div className="flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-medium text-gray-900">
-                        {visitor.fullName}
-                      </p>
-
-                      {isRepresentative && (
-                        <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
-                          Người đại diện
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="mt-1 text-sm text-gray-500">
-                      Quan hệ: {visitor.relationshipType}
-                    </p>
-
-                    <p className="text-sm text-gray-500">
-                      Số điện thoại: {visitor.phone || 'Chưa cập nhật'}
-                    </p>
-
-                    {visitor.note && (
-                      <p className="mt-1 text-sm text-gray-500">
-                        Ghi chú: {visitor.note}
-                      </p>
-                    )}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Họ và tên <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={150}
+                      value={participant.fullName}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'fullName', event.target.value)
+                      }
+                      placeholder="Nhập họ và tên"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
                   </div>
-                </label>
-              )
-            })}
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Ngày sinh <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      max={getToday()}
+                      value={participant.dateOfBirth}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'dateOfBirth', event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Loại giấy tờ <span className="text-red-500">*</span>
+                    </label>
+                    <select
+                      value={participant.identityDocumentType}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'identityDocumentType', event.target.value)
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    >
+                      <option value="CCCD">CCCD</option>
+                      <option value="CMND">CMND</option>
+                      <option value="PASSPORT">Hộ chiếu</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Số CCCD / giấy tờ <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={50}
+                      value={participant.identityDocumentNumber}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'identityDocumentNumber', event.target.value)
+                      }
+                      placeholder="Nhập số giấy tờ"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Quan hệ với quân nhân <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={50}
+                      value={participant.relationshipType}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'relationshipType', event.target.value)
+                      }
+                      placeholder="Ví dụ: Bố, mẹ, vợ, chồng, anh, chị..."
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Số điện thoại
+                    </label>
+                    <input
+                      type="tel"
+                      maxLength={20}
+                      value={participant.phone ?? ''}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'phone', event.target.value)
+                      }
+                      placeholder="Nhập số điện thoại (nếu có)"
+                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                      Ghi chú
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={255}
+                      value={participant.notes ?? ''}
+                      disabled={isProcessing}
+                      onChange={(event) =>
+                        handleParticipantChange(index, 'notes', event.target.value)
+                      }
+                      placeholder="Thông tin bổ sung (nếu có)"
+                      className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
-        {visitors.length > 0 && (
-          <p className="mt-4 text-sm text-gray-600">
-            Đã chọn {selectedVisitorIds.length}/{visitors.length} thân nhân.
-          </p>
-        )}
+        <p className="mt-4 text-sm text-gray-600">
+          Số người đi cùng: <span className="font-semibold">{participants.length}</span>
+        </p>
       </section>
 
       {/* 3. Thời gian thăm */}
@@ -1050,8 +1164,7 @@ export default function RegistrationCreatePage() {
           disabled={
             !isFormReady ||
             isProcessing ||
-            loadingSoldiers ||
-            loadingVisitors
+            loadingSoldiers
           }
           onClick={() => void handleSaveDraft()}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600 px-5 py-3 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1070,8 +1183,7 @@ export default function RegistrationCreatePage() {
           disabled={
             !isFormReady ||
             isProcessing ||
-            loadingSoldiers ||
-            loadingVisitors
+            loadingSoldiers
           }
           onClick={() => void handleSubmitRegistration()}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"

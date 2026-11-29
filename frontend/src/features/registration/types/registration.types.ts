@@ -1,4 +1,3 @@
-
 export type RegistrationStatus =
   | 'DRAFT'
   | 'SUBMITTED'
@@ -10,8 +9,12 @@ export type ParticipantStatus = 'ACTIVE' | 'CANCELLED'
 
 export interface RegistrationParticipant {
   participantId: string
-  visitorId: string
+  visitorId: string | null
   fullName: string
+  dateOfBirth: string | null
+  identityDocumentType: string | null
+  identityDocumentNumber: string | null
+  relationshipType: string | null
   phone: string | null
   representative: boolean
   status: ParticipantStatus | string
@@ -49,8 +52,12 @@ export interface VisitRegistration {
 }
 
 export interface CreateRegistrationParticipantRequest {
-  visitorId: string
-  representative: boolean
+  fullName: string
+  dateOfBirth: string
+  identityDocumentType: string
+  identityDocumentNumber: string
+  relationshipType: string
+  phone?: string
   notes?: string
 }
 
@@ -63,6 +70,7 @@ export interface CreateVisitRegistrationRequest {
   notes?: string
   participants: CreateRegistrationParticipantRequest[]
 }
+
 export interface AvailableSoldier {
   soldierId: string
   serviceNumber: string

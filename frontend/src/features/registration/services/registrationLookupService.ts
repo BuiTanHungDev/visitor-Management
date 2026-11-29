@@ -30,9 +30,12 @@ const registrationLookupService = {
   /**
    * Lấy cây đơn vị ACTIVE.
    */
+  /**
+  * Lấy cây đơn vị tổ chức.
+  */
   async getOrganizationUnitTree(): Promise<OrganizationUnitTree[]> {
     const response = await axiosClient.get<OrganizationUnitTree[]>(
-      '/api/v1/organization-units/tree',
+      '/organization-units/tree',
     )
 
     return response.data

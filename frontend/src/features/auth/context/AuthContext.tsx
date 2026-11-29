@@ -17,7 +17,7 @@ import type {
   RegisterResponse,
 } from '../types/auth.types'
 
-interface AuthContextType {
+export interface AuthContextType {
   user: CurrentUser | null
   isAuthenticated: boolean
   isInitializing: boolean
@@ -27,7 +27,9 @@ interface AuthContextType {
   logout: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+export const AuthContext = createContext<AuthContextType | undefined>(
+  undefined,
+)
 
 interface AuthProviderProps {
   children: ReactNode
@@ -37,7 +39,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [isInitializing, setIsInitializing] = useState(true)
 
-  // Khôi phục phiên đăng nhập khi tải lại trang.
+  // Khôi phục phiên đăng nhập khi tải ứng dụng
   useEffect(() => {
     const restoreSession = async () => {
       const token = sessionStorage.getItem('accessToken')
@@ -61,7 +63,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void restoreSession()
   }, [])
 
-  // Đăng nhập và lấy thông tin tài khoản.
+  // Đăng nhập
   const login = useCallback(async (data: LoginRequest) => {
     await authService.login(data)
 
@@ -75,12 +77,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
-  // Đăng ký tài khoản thân nhân.
+  // Đăng ký
   const register = useCallback(async (data: RegisterRequest) => {
     return authService.register(data)
   }, [])
 
-  // Đăng xuất.
+  // Đăng xuất
   const logout = useCallback(async () => {
     try {
       await authService.logout()
@@ -106,6 +108,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 }
 
+// Hook sử dụng AuthContext
 export function useAuth() {
   const context = useContext(AuthContext)
 

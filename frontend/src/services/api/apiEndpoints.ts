@@ -1,4 +1,3 @@
-
 const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',
@@ -13,10 +12,15 @@ const API_ENDPOINTS = {
     DETAIL: (id: string) => `/registrations/${id}`,
     SUBMIT: (id: string) => `/registrations/${id}/submit`,
   },
+
   SOLDIER: {
     AVAILABLE_FOR_VISIT: '/soldiers/available-for-visit',
     RELATED_VISITORS: (soldierId: string) =>
       `/soldiers/${soldierId}/related-visitors`,
+  },
+
+  ORGANIZATION_UNIT: {
+    TREE: '/organization-units/tree',
   },
 }
 
