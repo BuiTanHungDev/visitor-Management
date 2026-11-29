@@ -2,7 +2,6 @@
 package com.visitor.management.registration.dto;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
@@ -38,7 +37,10 @@ public class CreateVisitRegistrationRequest {
 
     private String notes;
 
-    @NotEmpty(message = "Danh sách người tham gia không được để trống.")
+    /**
+     * Danh sách người đi cùng.
+     * Người đại diện được Backend tự động lấy từ tài khoản đăng nhập.
+     */
     @Valid
     private List<RegistrationParticipantRequest> participants =
             new ArrayList<>();

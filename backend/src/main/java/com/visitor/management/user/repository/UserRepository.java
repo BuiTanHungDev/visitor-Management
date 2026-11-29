@@ -38,4 +38,14 @@ public interface UserRepository extends JpaRepository<User, UUID> {
         Optional<User> findByPhone(String phone);
 
         boolean existsByPhone(String phone);
+
+        @Query("""
+                        SELECT CASE WHEN COUNT(ur) > 0 THEN true ELSE false END
+                        FROM UserRole ur
+                        WHERE ur.user.id = :userId
+                          AND ur.role.code = :roleCode
+                        """)
+        boolean existsUserWithRole(
+                        @Param("userId") UUID userId,
+                        @Param("roleCode") String roleCode);
 }

@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
 
 public interface VisitorSoldierRelationshipRepository
                 extends JpaRepository<VisitorSoldierRelationship, UUID> {
@@ -37,4 +38,10 @@ public interface VisitorSoldierRelationshipRepository
                         UUID soldierId,
                         String relationshipStatus,
                         String visitorStatus);
+
+        Optional<VisitorSoldierRelationship> findByVisitor_IdAndSoldier_IdAndStatusAndSoldier_Status(
+                        UUID visitorId,
+                        UUID soldierId,
+                        String relationshipStatus,
+                        String soldierStatus);
 }
