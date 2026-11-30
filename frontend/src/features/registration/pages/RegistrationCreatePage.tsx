@@ -19,6 +19,7 @@ import registrationService from '../services/registrationService'
 
 import type {
   AvailableSoldier,
+  AvailableSoldierSearchParams,
   CreateRegistrationParticipantRequest,
   CreateVisitRegistrationRequest,
   VisitRegistration,
@@ -45,11 +46,20 @@ export default function RegistrationCreatePage() {
 
   const currentVisitorId = user?.visitorId ?? ''
 
-  // Danh sách quân nhân.
-  const [soldiers, setSoldiers] = useState<AvailableSoldier[]>([])
-  // Kết quả tìm kiếm quân nhân.
+  // Danh sách quân nhân của trang hiện tại.
   const [searchResults, setSearchResults] =
     useState<AvailableSoldier[]>([])
+
+  // Thông tin quân nhân đã chọn được lưu riêng để không mất
+  // khi chuyển trang hoặc thay đổi bộ lọc.
+  const [selectedSoldierInfo, setSelectedSoldierInfo] =
+    useState<AvailableSoldier | null>(null)
+
+  // Thông tin phân trang.
+  const [currentPage, setCurrentPage] = useState(0)
+  const [pageSize, setPageSize] = useState(20)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalElements, setTotalElements] = useState(0)
 
   // Cây đơn vị.
   const [unitTree, setUnitTree] =
@@ -94,24 +104,44 @@ export default function RegistrationCreatePage() {
   const [error, setError] = useState('')
   const [createdDraftId, setCreatedDraftId] = useState('')
 
-  // Lấy danh sách quân nhân khi mở trang.
-  useEffect(() => {
-    const fetchSoldiers = async () => {
-      try {
+  // Tải danh sách quân nhân theo trang từ Backend.
+  const loadSoldiers = async (
+    page: number,
+    filters: AvailableSoldierSearchParams = {},
+    initial = false,
+    requestedPageSize = pageSize,
+  ) => {
+    try {
+      if (initial) {
         setLoadingSoldiers(true)
-        setError('')
-
-        const data = await registrationLookupService.getAvailableSoldiers()
-        setSoldiers(data)
-        setSearchResults(data)
-      } catch {
-        setError('Không thể tải danh sách quân nhân. Vui lòng thử lại.')
-      } finally {
-        setLoadingSoldiers(false)
+      } else {
+        setSearchingSoldiers(true)
       }
-    }
 
-    void fetchSoldiers()
+      setError('')
+
+      const response =
+        await registrationLookupService.getAvailableSoldiers({
+          ...filters,
+          page,
+          size: requestedPageSize,
+        })
+
+      setSearchResults(response.content)
+      setCurrentPage(response.number)
+      setTotalPages(response.totalPages)
+      setTotalElements(response.totalElements)
+    } catch {
+      setError('Không thể tải danh sách quân nhân. Vui lòng thử lại.')
+    } finally {
+      setLoadingSoldiers(false)
+      setSearchingSoldiers(false)
+    }
+  }
+
+  // Mở trang đăng ký: tải 20 quân nhân đầu tiên.
+  useEffect(() => {
+    void loadSoldiers(0, {}, true)
   }, [])
   // Tải cây đơn vị.
   useEffect(() => {
@@ -162,6 +192,16 @@ export default function RegistrationCreatePage() {
         setRegistrationToEdit(data)
 
         setSelectedSoldierId(data.soldierId)
+        setSelectedSoldierInfo({
+          soldierId: data.soldierId,
+          serviceNumber: '',
+          fullName: data.soldierName,
+          rankName: data.soldierRank,
+          positionTitle: null,
+          unitId: '',
+          unitName: '',
+          unitPath: '',
+        })
         setVisitDate(data.visitDate)
         setExpectedArrivalTime(data.expectedArrivalTime.slice(0, 5))
         setExpectedDepartureTime(data.expectedDepartureTime.slice(0, 5))
@@ -199,6 +239,21 @@ export default function RegistrationCreatePage() {
       cancelled = true
     }
   }, [id])
+
+  // Nếu quân nhân đã chọn xuất hiện trong trang hiện tại,
+  // đồng bộ đầy đủ thông tin từ kết quả Backend.
+  useEffect(() => {
+    if (!selectedSoldierId) return
+
+    const soldier = searchResults.find(
+      (item) => item.soldierId === selectedSoldierId,
+    )
+
+    if (soldier) {
+      setSelectedSoldierInfo(soldier)
+    }
+  }, [selectedSoldierId, searchResults])
+
   // Lấy đơn vị đang được chọn ở cấp sâu nhất.
   const selectedUnitId =
     selectedUnitIds.length > 0
@@ -245,53 +300,48 @@ export default function RegistrationCreatePage() {
     })
   }
 
-  // Tìm kiếm quân nhân theo các điều kiện.
+  // Tìm kiếm quân nhân theo các điều kiện, luôn bắt đầu từ trang đầu.
   const handleSearchSoldiers = async () => {
-    try {
-      setSearchingSoldiers(true)
-      setError('')
-
-      const data =
-        await registrationLookupService.getAvailableSoldiers({
-          keyword: searchKeyword.trim() || undefined,
-          rankName: rankFilter.trim() || undefined,
-          positionTitle: positionFilter.trim() || undefined,
-          unitId: selectedUnitId || undefined,
-        })
-
-      setSearchResults(data)
-    } catch {
-      setError('Không thể tìm kiếm quân nhân. Vui lòng thử lại.')
-    } finally {
-      setSearchingSoldiers(false)
-    }
+    await loadSoldiers(0, {
+      keyword: searchKeyword.trim() || undefined,
+      rankName: rankFilter.trim() || undefined,
+      positionTitle: positionFilter.trim() || undefined,
+      unitId: selectedUnitId || undefined,
+    })
   }
 
-  // Xóa bộ lọc và tải lại danh sách.
+  // Xóa bộ lọc và tải lại danh sách từ trang đầu tiên.
   const handleResetSoldierFilters = async () => {
     setSearchKeyword('')
     setRankFilter('')
     setPositionFilter('')
     setSelectedUnitIds([])
 
-    try {
-      setSearchingSoldiers(true)
-      setError('')
-
-      const data =
-        await registrationLookupService.getAvailableSoldiers()
-
-      setSearchResults(data)
-    } catch {
-      setError('Không thể tải lại danh sách quân nhân.')
-    } finally {
-      setSearchingSoldiers(false)
-    }
+    await loadSoldiers(0, {})
   }
-  const selectedSoldier = soldiers.find(
 
-    (soldier) => soldier.soldierId === selectedSoldierId,
-  )
+  // Chuyển trang và giữ nguyên các điều kiện tìm kiếm hiện tại.
+  const handleChangeSoldierPage = async (page: number) => {
+    await loadSoldiers(page, {
+      keyword: searchKeyword.trim() || undefined,
+      rankName: rankFilter.trim() || undefined,
+      positionTitle: positionFilter.trim() || undefined,
+      unitId: selectedUnitId || undefined,
+    })
+  }
+
+  // Thay đổi số bản ghi mỗi trang, giữ bộ lọc và tải lại từ trang đầu.
+  const handlePageSizeChange = async (nextPageSize: number) => {
+    setPageSize(nextPageSize)
+    await loadSoldiers(0, {
+      keyword: searchKeyword.trim() || undefined,
+      rankName: rankFilter.trim() || undefined,
+      positionTitle: positionFilter.trim() || undefined,
+      unitId: selectedUnitId || undefined,
+    }, false, nextPageSize)
+  }
+
+  const selectedSoldier = selectedSoldierInfo
   // Giữ quân nhân đang chọn trong danh sách,
   // kể cả khi bộ lọc hiện tại không trả về quân nhân đó.
   // Dạng select option thôi
@@ -689,7 +739,7 @@ export default function RegistrationCreatePage() {
             </div>
 
             <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
-              {searchResults.length} kết quả
+              {totalElements} kết quả
             </span>
           </div>
 
@@ -770,9 +820,10 @@ export default function RegistrationCreatePage() {
                             <button
                               type="button"
                               disabled={isProcessing}
-                              onClick={() =>
+                              onClick={() => {
                                 setSelectedSoldierId(soldier.soldierId)
-                              }
+                                setSelectedSoldierInfo(soldier)
+                              }}
                               className={
                                 isSelected
                                   ? 'inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-2 text-xs font-semibold text-blue-700'
@@ -797,9 +848,77 @@ export default function RegistrationCreatePage() {
               </div>
             )}
           </div>
+
+          {/* Điều khiển phân trang */}
+          {totalPages > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="text-sm text-gray-600">
+                  Trang{' '}
+                  <span className="font-semibold text-gray-900">
+                    {currentPage + 1}
+                  </span>
+                  {' / '}
+                  <span className="font-semibold text-gray-900">
+                    {totalPages}
+                  </span>
+                  <span className="ml-2">
+                    ({totalElements} quân nhân)
+                  </span>
+                </p>
+
+                <label className="flex items-center gap-2 text-sm text-gray-600">
+                  Hiển thị
+                  <select
+                    value={pageSize}
+                    disabled={searchingSoldiers || isProcessing}
+                    onChange={(event) =>
+                      void handlePageSizeChange(Number(event.target.value))
+                    }
+                    className="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                  >
+                    <option value={10}>10</option>
+                    <option value={20}>20</option>
+                    <option value={50}>50</option>
+                  </select>
+                  / trang
+                </label>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={
+                    currentPage === 0 ||
+                    searchingSoldiers ||
+                    isProcessing
+                  }
+                  onClick={() =>
+                    void handleChangeSoldierPage(currentPage - 1)
+                  }
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Trang trước
+                </button>
+
+                <button
+                  type="button"
+                  disabled={
+                    currentPage >= totalPages - 1 ||
+                    searchingSoldiers ||
+                    isProcessing
+                  }
+                  onClick={() =>
+                    void handleChangeSoldierPage(currentPage + 1)
+                  }
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Trang sau
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-
-
 
         {selectedSoldier && (
           <div className="mt-4 rounded-lg bg-blue-50 p-4">

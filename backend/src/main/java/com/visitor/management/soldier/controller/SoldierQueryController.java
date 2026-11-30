@@ -1,7 +1,7 @@
 
 package com.visitor.management.soldier.controller;
 
-import com.visitor.management.soldier.dto.AvailableSoldierResponse;
+import com.visitor.management.soldier.dto.AvailableSoldierPageResponse;
 import com.visitor.management.soldier.service.SoldierQueryService;
 import com.visitor.management.user.entity.User;
 import com.visitor.management.visitor.dto.RelatedVisitorResponse;
@@ -24,12 +24,12 @@ public class SoldierQueryController {
     private final SoldierQueryService soldierQueryService;
 
     /**
-     * Tìm kiếm quân nhân mà thân nhân hiện tại
-     * có thể đăng ký thăm.
+     * Tìm kiếm và phân trang quân nhân mà thân nhân
+     * hiện tại có thể đăng ký thăm.
      */
     @GetMapping("/available-for-visit")
     @PreAuthorize("hasAuthority('REGISTRATION_CREATE')")
-    public ResponseEntity<List<AvailableSoldierResponse>> getAvailableSoldiers(
+    public ResponseEntity<AvailableSoldierPageResponse> getAvailableSoldiers(
 
             @AuthenticationPrincipal User currentUser,
 
@@ -39,7 +39,11 @@ public class SoldierQueryController {
 
             @RequestParam(required = false) String positionTitle,
 
-            @RequestParam(required = false) UUID unitId
+            @RequestParam(required = false) UUID unitId,
+
+            @RequestParam(defaultValue = "0") int page,
+
+            @RequestParam(defaultValue = "20") int size
 
     ) {
 
@@ -49,7 +53,9 @@ public class SoldierQueryController {
                         keyword,
                         rankName,
                         positionTitle,
-                        unitId
+                        unitId,
+                        page,
+                        size
                 )
         );
     }

@@ -1,3 +1,4 @@
+
 export type RegistrationStatus =
   | 'DRAFT'
   | 'SUBMITTED'
@@ -82,6 +83,18 @@ export interface AvailableSoldier {
   unitPath: string
 }
 
+/**
+ * Kết quả phân trang danh sách quân nhân.
+ * Tương ứng với cấu trúc Page của Spring Data.
+ */
+export interface AvailableSoldierPageResponse {
+  content: AvailableSoldier[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+}
+
 export interface RelatedVisitor {
   visitorId: string
   fullName: string
@@ -95,6 +108,8 @@ export interface AvailableSoldierSearchParams {
   rankName?: string
   positionTitle?: string
   unitId?: string
+  page?: number
+  size?: number
 }
 
 export interface OrganizationUnitTree {
