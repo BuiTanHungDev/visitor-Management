@@ -812,8 +812,13 @@ export default function RegistrationCreatePage() {
                             {soldier.positionTitle || 'Chưa cập nhật'}
                           </td>
 
-                          <td className="px-4 py-3 text-gray-600">
-                            {soldier.unitName || 'Chưa cập nhật'}
+                          <td className="px-4 py-3">
+                            <div
+                              className="max-w-[320px] whitespace-normal text-sm leading-6 text-gray-700"
+                              title={soldier.unitPath || soldier.unitName}
+                            >
+                              {soldier.unitPath || soldier.unitName || 'Chưa cập nhật'}
+                            </div>
                           </td>
 
                           <td className="px-4 py-3 text-center">

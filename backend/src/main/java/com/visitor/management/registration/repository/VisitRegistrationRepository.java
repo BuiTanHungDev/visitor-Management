@@ -9,7 +9,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.Optional;
 
 public interface VisitRegistrationRepository
                 extends JpaRepository<VisitRegistration, UUID> {
@@ -39,6 +38,25 @@ public interface VisitRegistrationRepository
 
         List<VisitRegistration> findByRegistrantVisitor_IdAndStatusOrderByCreatedAtDesc(
                         UUID visitorId,
+                        String status);
+
+        /**
+         * Lấy danh sách đăng ký theo nhiều trạng thái,
+         * sắp xếp hồ sơ cũ trước để xử lý lần lượt.
+         */
+        List<VisitRegistration> findByStatusInOrderByCreatedAtAsc(
+                        List<String> statuses);
+
+        /**
+         * Lấy toàn bộ hồ sơ đăng ký, mới nhất trước.
+         */
+        List<VisitRegistration> findAllByOrderByCreatedAtDesc();
+
+        /**
+         * Lấy danh sách hồ sơ theo một trạng thái,
+         * sắp xếp hồ sơ cũ trước để xử lý lần lượt.
+         */
+        List<VisitRegistration> findByStatusOrderByCreatedAtAsc(
                         String status);
 
 }

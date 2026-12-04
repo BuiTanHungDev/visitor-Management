@@ -13,6 +13,8 @@ import ComingSoonPage from '../features/dashboard/pages/ComingSoonPage'
 import RegistrationListPage from '../features/registration/pages/RegistrationListPage'
 import RegistrationDetailPage from '../features/registration/pages/RegistrationDetailPage'
 import RegistrationCreatePage from '../features/registration/pages/RegistrationCreatePage'
+import RegistrationReviewListPage from '../features/registration/pages/RegistrationReviewListPage'
+import RegistrationReviewDetailPage from '../features/registration/pages/RegistrationReviewDetailPage'
 
 import ProtectedRoute from './ProtectedRoute'
 
@@ -30,27 +32,44 @@ function AppRouter() {
                 <Route element={<MainLayout />}>
                     <Route path="/dashboard" element={<DashboardPage />} />
 
-                    {/* Quản lý đăng ký thăm */}
+                    {/* Quản lý đăng ký thăm dành cho thân nhân */}
                     <Route
                         path="/registrations"
                         element={<RegistrationListPage />}
                     />
 
-                    {/* Tạo đăng ký thăm */}
                     <Route
                         path="/registrations/create"
                         element={<RegistrationCreatePage />}
                     />
-                    {/* Chỉnh sửa bản nháp */}
+
                     <Route
                         path="/registrations/:id/edit"
                         element={<RegistrationCreatePage />}
                     />
-                    {/* Chi tiết đăng ký */}
+
                     <Route
                         path="/registrations/:id"
                         element={<RegistrationDetailPage />}
                     />
+
+                    {/* Hồ sơ chờ xử lý dành cho cán bộ đăng ký */}
+                    {/* Hồ sơ tiếp nhận dành cho cán bộ đăng ký */}
+                    <Route
+                        element={
+                            <ProtectedRoute requiredPermission="REGISTRATION_REVIEW" />
+                        }
+                    >
+                        <Route
+                            path="/registrations/review"
+                            element={<RegistrationReviewListPage />}
+                        />
+
+                        <Route
+                            path="/registrations/review/:id"
+                            element={<RegistrationReviewDetailPage />}
+                        />
+                    </Route>
 
                     {/* Hồ sơ cá nhân */}
                     <Route path="/profile" element={<ComingSoonPage />} />

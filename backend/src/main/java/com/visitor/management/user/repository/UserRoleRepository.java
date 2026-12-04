@@ -44,4 +44,8 @@ public interface UserRoleRepository
     List<UserRole> findAllByUserIdWithRole(
             @Param("userId") UUID userId
     );
+    boolean existsByUser_IdAndRole_CodeIgnoreCase(
+        UUID userId,
+        String roleCode
+);
 }

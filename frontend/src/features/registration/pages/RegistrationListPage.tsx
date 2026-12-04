@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 
+import { useAuth } from '../../auth/context/AuthContext'
 import registrationService from '../services/registrationService'
 import type {
   VisitRegistration,
@@ -33,15 +34,36 @@ const statusConfig: Record<
     label: 'Đã gửi',
     className: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   },
+  UNDER_REVIEW: {
+    label: 'Đang tiếp nhận',
+    className: 'bg-blue-50 text-blue-700 ring-blue-200',
+  },
+  RETURNED: {
+    label: 'Yêu cầu bổ sung',
+    className: 'bg-orange-50 text-orange-700 ring-orange-200',
+  },
+  VERIFIED: {
+    label: 'Đã xác minh',
+    className: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+  },
+  APPROVED: {
+    label: 'Đã phê duyệt',
+    className: 'bg-green-50 text-green-700 ring-green-200',
+  },
+  REJECTED: {
+    label: 'Đã từ chối',
+    className: 'bg-red-50 text-red-700 ring-red-200',
+  },
   CANCELLED: {
     label: 'Đã hủy',
-    className: 'bg-red-50 text-red-700 ring-red-200',
+    className: 'bg-gray-50 text-gray-700 ring-gray-200',
   },
 }
 
+type RegistrationViewMode = 'ADMIN' | 'REVIEW' | 'RELATIVE' | 'NONE'
+
 const formatDate = (date: string) => {
   if (!date) return ''
-
   const [year, month, day] = date.split('-')
   return `${day}/${month}/${year}`
 }
@@ -51,22 +73,60 @@ const formatTime = (time: string) => {
 }
 
 const RegistrationListPage = () => {
+  const { user } = useAuth()
+
   const [registrations, setRegistrations] = useState<VisitRegistration[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Bộ lọc
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
 
+  // Xác định vai trò ưu tiên:
+  // ADMIN > REGISTRATION_OFFICER > RELATIVE.
+  const roles = user?.roles ?? []
+
+  const viewMode: RegistrationViewMode = roles.includes('ADMIN')
+    ? 'ADMIN'
+    : roles.includes('REGISTRATION_OFFICER')
+      ? 'REVIEW'
+      : roles.includes('RELATIVE')
+        ? 'RELATIVE'
+        : 'NONE'
+
+  /**
+   * Tải danh sách hồ sơ theo vai trò tài khoản.
+   */
   const fetchRegistrations = async () => {
+    if (viewMode === 'NONE') {
+      setRegistrations([])
+      setLoading(false)
+      setError('')
+      return
+    }
+
     try {
       setLoading(true)
       setError('')
 
-      const data = await registrationService.getMyRegistrations()
+      let data: VisitRegistration[]
+
+      switch (viewMode) {
+        case 'ADMIN':
+          data = await registrationService.getAllRegistrations()
+          break
+
+        case 'REVIEW':
+          data = await registrationService.getPendingReview()
+          break
+
+        case 'RELATIVE':
+          data = await registrationService.getMyRegistrations()
+          break
+      }
+
       setRegistrations(data)
     } catch (err) {
       console.error('Lỗi tải danh sách đăng ký:', err)
@@ -78,9 +138,11 @@ const RegistrationListPage = () => {
 
   useEffect(() => {
     void fetchRegistrations()
-  }, [])
+  }, [viewMode])
 
-  // Lọc và sắp xếp danh sách
+  /**
+   * Lọc danh sách theo từ khóa, trạng thái và ngày thăm.
+   */
   const filteredRegistrations = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase()
 
@@ -89,7 +151,8 @@ const RegistrationListPage = () => {
         const matchesSearch =
           !keyword ||
           registration.registrationCode.toLowerCase().includes(keyword) ||
-          registration.soldierName.toLowerCase().includes(keyword)
+          registration.soldierName.toLowerCase().includes(keyword) ||
+          (registration.registrantName ?? '').toLowerCase().includes(keyword)
 
         const matchesStatus =
           statusFilter === 'ALL' ||
@@ -133,17 +196,66 @@ const RegistrationListPage = () => {
     )
   }
 
+  /**
+   * Nội dung tiêu đề theo vai trò.
+   */
+  const pageTitle =
+    viewMode === 'ADMIN'
+      ? 'Toàn bộ hồ sơ đăng ký thăm'
+      : viewMode === 'REVIEW'
+        ? 'Hồ sơ chờ tiếp nhận'
+        : 'Danh sách đăng ký thăm'
+
+  const pageDescription =
+    viewMode === 'ADMIN'
+      ? 'Theo dõi toàn bộ hồ sơ đăng ký thăm quân nhân trong hệ thống.'
+      : viewMode === 'REVIEW'
+        ? 'Danh sách hồ sơ đã gửi và đang được cán bộ tiếp nhận xử lý.'
+        : 'Quản lý và theo dõi các lượt đăng ký thăm quân nhân của bạn.'
+
+  const emptyTitle =
+    viewMode === 'ADMIN'
+      ? 'Hệ thống chưa có hồ sơ đăng ký'
+      : viewMode === 'REVIEW'
+        ? 'Không có hồ sơ chờ tiếp nhận'
+        : 'Chưa có lượt đăng ký nào'
+
+  const emptyDescription =
+    viewMode === 'ADMIN'
+      ? 'Hiện tại chưa có hồ sơ đăng ký thăm nào trong hệ thống.'
+      : viewMode === 'REVIEW'
+        ? 'Hiện tại không có hồ sơ nào ở trạng thái đã gửi hoặc đang tiếp nhận.'
+        : 'Bạn chưa tạo lượt đăng ký thăm quân nhân nào. Hãy tạo đăng ký mới để bắt đầu.'
+
+  // Tài khoản không có quyền xem danh sách đăng ký.
+  if (viewMode === 'NONE') {
+    return (
+      <div className="rounded-xl border border-gray-200 bg-white p-8 text-center">
+        <FileText size={32} className="mx-auto text-gray-400" />
+
+        <h2 className="mt-4 text-lg font-semibold text-gray-900">
+          Không có quyền truy cập
+        </h2>
+
+        <p className="mt-2 text-sm text-gray-500">
+          Tài khoản hiện tại không được phân quyền xem danh sách hồ sơ đăng ký thăm.
+          Vui lòng liên hệ cán bộ quản trị hệ thống.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6">
-      {/* Tiêu đề trang */}
+      {/* Tiêu đề và thao tác */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            Danh sách đăng ký thăm
+            {pageTitle}
           </h1>
 
           <p className="mt-1 text-sm text-gray-500">
-            Quản lý và theo dõi các lượt đăng ký thăm quân nhân của bạn.
+            {pageDescription}
           </p>
         </div>
 
@@ -152,7 +264,7 @@ const RegistrationListPage = () => {
             type="button"
             onClick={() => void fetchRegistrations()}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <RefreshCw
               size={16}
@@ -161,13 +273,15 @@ const RegistrationListPage = () => {
             Làm mới
           </button>
 
-          <Link
-            to="/registrations/create"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
-            <Plus size={17} />
-            Tạo đăng ký
-          </Link>
+          {viewMode === 'RELATIVE' && (
+            <Link
+              to="/registrations/create"
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Plus size={17} />
+              Tạo đăng ký
+            </Link>
+          )}
         </div>
       </div>
 
@@ -186,7 +300,7 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Khu vực tìm kiếm và bộ lọc */}
+      {/* Bộ lọc */}
       {!loading && !error && registrations.length > 0 && (
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
@@ -211,7 +325,6 @@ const RegistrationListPage = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {/* Tìm kiếm */}
             <div className="xl:col-span-2">
               <label
                 htmlFor="registration-search"
@@ -231,13 +344,12 @@ const RegistrationListPage = () => {
                   type="text"
                   value={searchTerm}
                   onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Nhập mã đăng ký hoặc tên quân nhân..."
-                  className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none transition placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  placeholder="Nhập mã đăng ký, tên quân nhân hoặc người đăng ký..."
+                  className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
 
-            {/* Trạng thái */}
             <div>
               <label
                 htmlFor="registration-status"
@@ -250,16 +362,20 @@ const RegistrationListPage = () => {
                 id="registration-status"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               >
                 <option value="ALL">Tất cả trạng thái</option>
                 <option value="DRAFT">Bản nháp</option>
                 <option value="SUBMITTED">Đã gửi</option>
+                <option value="UNDER_REVIEW">Đang tiếp nhận</option>
+                <option value="RETURNED">Yêu cầu bổ sung</option>
+                <option value="VERIFIED">Đã xác minh</option>
+                <option value="APPROVED">Đã phê duyệt</option>
+                <option value="REJECTED">Đã từ chối</option>
                 <option value="CANCELLED">Đã hủy</option>
               </select>
             </div>
 
-            {/* Từ ngày */}
             <div>
               <label
                 htmlFor="registration-from-date"
@@ -274,11 +390,10 @@ const RegistrationListPage = () => {
                 value={fromDate}
                 max={toDate || undefined}
                 onChange={(event) => setFromDate(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
-            {/* Đến ngày */}
             <div>
               <label
                 htmlFor="registration-to-date"
@@ -293,7 +408,7 @@ const RegistrationListPage = () => {
                 value={toDate}
                 min={fromDate || undefined}
                 onChange={(event) => setToDate(event.target.value)}
-                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
           </div>
@@ -310,7 +425,7 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Đang tải dữ liệu */}
+      {/* Đang tải */}
       {loading && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white py-16">
           <RefreshCw size={28} className="animate-spin text-blue-600" />
@@ -321,7 +436,7 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Chưa có đăng ký */}
+      {/* Danh sách rỗng */}
       {!loading && !error && registrations.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-16 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50">
@@ -329,21 +444,22 @@ const RegistrationListPage = () => {
           </div>
 
           <h3 className="mt-4 text-lg font-semibold text-gray-900">
-            Chưa có lượt đăng ký nào
+            {emptyTitle}
           </h3>
 
           <p className="mx-auto mt-2 max-w-md text-sm text-gray-500">
-            Bạn chưa tạo lượt đăng ký thăm quân nhân nào.
-            Hãy tạo đăng ký mới để bắt đầu.
+            {emptyDescription}
           </p>
 
-          <Link
-            to="/registrations/create"
-            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
-          >
-            <Plus size={17} />
-            Tạo đăng ký mới
-          </Link>
+          {viewMode === 'RELATIVE' && (
+            <Link
+              to="/registrations/create"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              <Plus size={17} />
+              Tạo đăng ký mới
+            </Link>
+          )}
         </div>
       )}
 
@@ -373,7 +489,7 @@ const RegistrationListPage = () => {
           </div>
         )}
 
-      {/* Danh sách đăng ký */}
+      {/* Các thẻ hồ sơ */}
       {!loading &&
         !error &&
         filteredRegistrations.length > 0 && (
@@ -381,12 +497,18 @@ const RegistrationListPage = () => {
             {filteredRegistrations.map((registration) => {
               const status = getStatusConfig(registration.status)
 
+              // Thân nhân xem chi tiết theo quyền sở hữu hồ sơ.
+              // Cán bộ sử dụng trang chi tiết dành cho tiếp nhận.
+              const detailPath =
+                viewMode === 'RELATIVE'
+                  ? `/registrations/${registration.id}`
+                  : `/registrations/review/${registration.id}`
+
               return (
                 <div
                   key={registration.id}
                   className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md"
                 >
-                  {/* Mã đăng ký và trạng thái */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
@@ -405,7 +527,6 @@ const RegistrationListPage = () => {
                     </span>
                   </div>
 
-                  {/* Thông tin quân nhân */}
                   <div className="mt-5 flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50">
                       <Users size={20} className="text-blue-600" />
@@ -425,7 +546,6 @@ const RegistrationListPage = () => {
                     </div>
                   </div>
 
-                  {/* Thời gian và mục đích */}
                   <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="flex items-start gap-2.5">
                       <CalendarDays
@@ -434,7 +554,10 @@ const RegistrationListPage = () => {
                       />
 
                       <div>
-                        <p className="text-xs text-gray-500">Ngày thăm</p>
+                        <p className="text-xs text-gray-500">
+                          Ngày thăm
+                        </p>
+
                         <p className="mt-0.5 text-sm font-medium text-gray-800">
                           {formatDate(registration.visitDate)}
                         </p>
@@ -448,7 +571,10 @@ const RegistrationListPage = () => {
                       />
 
                       <div>
-                        <p className="text-xs text-gray-500">Thời gian</p>
+                        <p className="text-xs text-gray-500">
+                          Thời gian
+                        </p>
+
                         <p className="mt-0.5 text-sm font-medium text-gray-800">
                           {formatTime(registration.expectedArrivalTime)}
                           {' - '}
@@ -467,6 +593,7 @@ const RegistrationListPage = () => {
                         <p className="text-xs text-gray-500">
                           Số người tham gia
                         </p>
+
                         <p className="mt-0.5 text-sm font-medium text-gray-800">
                           {registration.participants?.filter(
                             (participant) => participant.status === 'ACTIVE',
@@ -483,7 +610,10 @@ const RegistrationListPage = () => {
                       />
 
                       <div>
-                        <p className="text-xs text-gray-500">Người đăng ký</p>
+                        <p className="text-xs text-gray-500">
+                          Người đăng ký
+                        </p>
+
                         <p className="mt-0.5 text-sm font-medium text-gray-800">
                           {registration.registrantName}
                         </p>
@@ -491,20 +621,20 @@ const RegistrationListPage = () => {
                     </div>
                   </div>
 
-                  {/* Mục đích */}
                   <div className="mt-4 border-t border-gray-100 pt-3">
-                    <p className="text-xs text-gray-500">Mục đích thăm</p>
+                    <p className="text-xs text-gray-500">
+                      Mục đích thăm
+                    </p>
 
                     <p className="mt-1 line-clamp-2 text-sm text-gray-700">
                       {registration.purpose}
                     </p>
                   </div>
 
-                  {/* Thao tác */}
                   <div className="mt-4 flex items-center justify-end border-t border-gray-100 pt-4">
                     <Link
-                      to={`/registrations/${registration.id}`}
-                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
+                      to={detailPath}
+                      className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:border-blue-300 hover:bg-blue-100"
                     >
                       <Eye size={16} />
                       Xem chi tiết

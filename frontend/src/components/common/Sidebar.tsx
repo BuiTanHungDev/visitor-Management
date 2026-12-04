@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   ClipboardList,
   ClipboardPlus,
+  ClipboardCheck,
   Users,
 } from 'lucide-react'
 import { useAuth } from '../../features/auth/context/AuthContext'
@@ -29,6 +30,13 @@ const menuItems = [
     icon: ClipboardPlus,
     permission: 'REGISTRATION_CREATE',
     end: true,
+  },
+  {
+    label: 'Tiếp nhận hồ sơ',
+    path: '/registrations/review',
+    icon: ClipboardCheck,
+    permission: 'REGISTRATION_REVIEW',
+    end: false,
   },
   {
     label: 'Thông tin cá nhân',

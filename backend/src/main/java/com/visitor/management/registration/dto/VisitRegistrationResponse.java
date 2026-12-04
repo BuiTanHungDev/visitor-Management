@@ -1,4 +1,3 @@
-
 package com.visitor.management.registration.dto;
 
 import java.time.Instant;
@@ -30,6 +29,30 @@ public record VisitRegistrationResponse(
         String status,
 
         String qrToken,
+
+        // Lịch sử tiếp nhận hồ sơ
+        UUID reviewedByUserId,
+        Instant reviewedAt,
+
+        // Lịch sử trả hồ sơ
+        UUID returnedByUserId,
+        Instant returnedAt,
+        String returnReason,
+
+        // Lịch sử xác minh hồ sơ
+        UUID verifiedByUserId,
+        Instant verifiedAt,
+        String verificationNotes,
+
+        // Lịch sử phê duyệt
+        UUID approvedByUserId,
+        Instant approvedAt,
+        String approvalNotes,
+
+        // Lịch sử từ chối
+        UUID rejectedByUserId,
+        Instant rejectedAt,
+        String rejectionReason,
 
         List<RegistrationParticipantResponse> participants,
 

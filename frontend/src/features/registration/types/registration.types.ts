@@ -2,6 +2,11 @@
 export type RegistrationStatus =
   | 'DRAFT'
   | 'SUBMITTED'
+  | 'UNDER_REVIEW'
+  | 'RETURNED'
+  | 'VERIFIED'
+  | 'APPROVED'
+  | 'REJECTED'
   | 'CANCELLED'
 
 export type RegistrationChannel = 'ONLINE' | 'MANUAL'
@@ -47,6 +52,30 @@ export interface VisitRegistration {
   qrToken: string | null
 
   participants: RegistrationParticipant[]
+
+  // Nhật ký cán bộ tiếp nhận hồ sơ.
+  reviewedByUserId?: string | null
+  reviewedAt?: string | null
+
+  // Nhật ký trả hồ sơ.
+  returnedByUserId?: string | null
+  returnedAt?: string | null
+  returnReason?: string | null
+
+  // Nhật ký xác minh.
+  verifiedByUserId?: string | null
+  verifiedAt?: string | null
+  verificationNotes?: string | null
+
+  // Nhật ký phê duyệt.
+  approvedByUserId?: string | null
+  approvedAt?: string | null
+  approvalNotes?: string | null
+
+  // Nhật ký từ chối.
+  rejectedByUserId?: string | null
+  rejectedAt?: string | null
+  rejectionReason?: string | null
 
   createdAt: string
   updatedAt: string

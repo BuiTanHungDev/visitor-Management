@@ -1,4 +1,3 @@
-
 package com.visitor.management.notification.repository;
 
 import com.visitor.management.notification.entity.Notification;

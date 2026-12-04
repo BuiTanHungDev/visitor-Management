@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/gate/registrations")
+@RequestMapping("/api/v1/gate")
 @RequiredArgsConstructor
 public class GateAttendanceController {
 
@@ -27,7 +27,7 @@ public class GateAttendanceController {
      * Lấy danh sách điểm danh của một lượt đăng ký.
      * Bao gồm cả người đã đến và chưa đến.
      */
-    @GetMapping("/{registrationId}/attendance")
+    @GetMapping("/registrations/{registrationId}/attendance")
     @PreAuthorize("hasAuthority('GATE_VERIFY')")
     public ResponseEntity<List<AttendanceResponse>> getAttendance(
             @PathVariable UUID registrationId
@@ -44,7 +44,7 @@ public class GateAttendanceController {
     /**
      * Ghi nhận một người tham gia đã thực tế đến cổng.
      */
-    @PostMapping("/{registrationId}/attendance/check-in")
+    @PostMapping("/registrations/{registrationId}/attendance/check-in")
     @PreAuthorize("hasAuthority('GATE_VERIFY')")
     public ResponseEntity<AttendanceResponse> checkIn(
             @PathVariable UUID registrationId,
@@ -56,6 +56,23 @@ public class GateAttendanceController {
                         registrationId,
                         request
                 );
+
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Cán bộ cổng chính xác nhận thân nhân đã thực sự ra khỏi cổng.
+     *
+     * Chỉ cho phép khi cán bộ đơn vị đã xác nhận rời đơn vị.
+     */
+    @PostMapping("/attendances/{attendanceId}/confirm-exit")
+    @PreAuthorize("hasAuthority('GATE_EXIT_CONFIRM')")
+    public ResponseEntity<AttendanceResponse> confirmGateExit(
+            @PathVariable UUID attendanceId
+    ) {
+
+        AttendanceResponse response =
+                attendanceService.confirmGateExit(attendanceId);
 
         return ResponseEntity.ok(response);
     }

@@ -42,7 +42,8 @@ export default function RegistrationQRCode({
     }
   }
 
-  if (status !== 'SUBMITTED' || !qrToken) {
+  // Chỉ hiển thị mã QR khi hồ sơ đã được Chỉ huy phê duyệt.
+  if (status !== 'APPROVED' || !qrToken) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
         <QrCode className="mx-auto mb-3 h-10 w-10 text-gray-400" />
@@ -52,7 +53,7 @@ export default function RegistrationQRCode({
         </p>
 
         <p className="mt-1 text-sm text-gray-500">
-          Mã QR sẽ được cấp sau khi bạn gửi đăng ký thành công.
+          Mã QR sẽ được cấp sau khi Chỉ huy phê duyệt đăng ký.
         </p>
       </div>
     )
@@ -90,7 +91,7 @@ export default function RegistrationQRCode({
       <div className="mt-5 text-center">
         <div className="mb-2 flex items-center justify-center gap-1 text-sm font-medium text-green-700">
           <CheckCircle2 className="h-4 w-4" />
-          Đăng ký đã được gửi thành công
+          Đăng ký đã được Chỉ huy phê duyệt
         </div>
 
         <p className="text-xs text-gray-500">
