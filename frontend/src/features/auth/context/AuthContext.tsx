@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -25,6 +24,7 @@ export interface AuthContextType {
   login: (data: LoginRequest) => Promise<void>
   register: (data: RegisterRequest) => Promise<RegisterResponse>
   logout: () => Promise<void>
+  refreshCurrentUser: () => Promise<CurrentUser>
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(
@@ -39,7 +39,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [isInitializing, setIsInitializing] = useState(true)
 
-  // Khôi phục phiên đăng nhập khi tải ứng dụng
+  // Khôi phục phiên đăng nhập khi tải ứng dụng.
   useEffect(() => {
     const restoreSession = async () => {
       const token = sessionStorage.getItem('accessToken')
@@ -63,7 +63,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     void restoreSession()
   }, [])
 
-  // Đăng nhập
+  // Đăng nhập.
   const login = useCallback(async (data: LoginRequest) => {
     await authService.login(data)
 
@@ -77,12 +77,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [])
 
-  // Đăng ký
+  // Đăng ký.
   const register = useCallback(async (data: RegisterRequest) => {
     return authService.register(data)
   }, [])
 
-  // Đăng xuất
+  // Tải lại thông tin tài khoản hiện tại.
+  const refreshCurrentUser = useCallback(async () => {
+    const currentUser = await authService.getCurrentUser()
+    setUser(currentUser)
+    return currentUser
+  }, [])
+
+  // Đăng xuất.
   const logout = useCallback(async () => {
     try {
       await authService.logout()
@@ -99,6 +106,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     login,
     register,
     logout,
+    refreshCurrentUser,
   }
 
   return (
@@ -108,7 +116,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   )
 }
 
-// Hook sử dụng AuthContext
+// Hook sử dụng AuthContext.
 export function useAuth() {
   const context = useContext(AuthContext)
 

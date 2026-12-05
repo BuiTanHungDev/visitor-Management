@@ -1,4 +1,3 @@
-
 package com.visitor.management.user.dto;
 
 import com.visitor.management.user.entity.User;
@@ -18,13 +17,13 @@ public class CurrentUserResponse {
     private String username;
     private String fullName;
     private String email;
+    private String phone;
     private String status;
     private List<String> roles;
     private List<String> permissions;
 
     public static CurrentUserResponse from(User user, UUID visitorId) {
 
-        // Lấy danh sách Role.
         List<String> roles = user.getUserRoles()
                 .stream()
                 .map(userRole -> userRole.getRole().getCode())
@@ -32,7 +31,6 @@ public class CurrentUserResponse {
                 .sorted()
                 .toList();
 
-        // Lấy danh sách Permission từ các Role.
         List<String> permissions = user.getUserRoles()
                 .stream()
                 .flatMap(userRole ->
@@ -53,6 +51,7 @@ public class CurrentUserResponse {
                 .username(user.getUsername())
                 .fullName(user.getFullName())
                 .email(user.getEmail())
+                .phone(user.getPhone())
                 .status(user.getStatus())
                 .roles(roles)
                 .permissions(permissions)

@@ -1,49 +1,44 @@
 
-import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard,
   ClipboardList,
   ClipboardPlus,
-  ClipboardCheck,
-  Users,
+  LayoutDashboard,
+  ShieldCheck,
+  UserRound,
 } from 'lucide-react'
+import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../features/auth/context/AuthContext'
 
 const menuItems = [
   {
     label: 'Tổng quan',
-    path: '/dashboard',
-    icon: LayoutDashboard,
+    to: '/dashboard',
     permission: null,
-    end: true,
+    icon: LayoutDashboard,
   },
   {
     label: 'Danh sách đăng ký',
-    path: '/registrations',
+    to: '/registrations',
+    permission: 'REGISTRATION_CREATE',
     icon: ClipboardList,
-    permission: 'REGISTRATION_CREATE',
-    end: true,
   },
   {
-    label: 'Tạo đăng ký thăm',
-    path: '/registrations/create',
+    label: 'Đăng ký thăm khách',
+    to: '/registrations/create',
+    permission: 'REGISTRATION_CREATE',
     icon: ClipboardPlus,
-    permission: 'REGISTRATION_CREATE',
-    end: true,
   },
   {
-    label: 'Tiếp nhận hồ sơ',
-    path: '/registrations/review',
-    icon: ClipboardCheck,
+    label: 'Xử lý hồ sơ',
+    to: '/registrations/review',
     permission: 'REGISTRATION_REVIEW',
-    end: false,
+    icon: ShieldCheck,
   },
   {
-    label: 'Thông tin cá nhân',
-    path: '/profile',
-    icon: Users,
+    label: 'Thông tin tài khoản',
+    to: '/profile',
     permission: null,
-    end: true,
+    icon: UserRound,
   },
 ]
 
@@ -58,46 +53,43 @@ function Sidebar() {
 
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-      {/* Logo và tên hệ thống */}
-      <div className="border-b border-slate-200 px-6 py-5">
-        <h1 className="text-lg font-bold text-slate-900">
-          Quản lý thăm khách
-        </h1>
-
+      <div className="border-b border-slate-100 px-5 py-5">
+        <p className="text-sm font-bold text-slate-900">
+          QUẢN LÝ THĂM KHÁCH
+        </p>
         <p className="mt-1 text-xs text-slate-500">
-          Hệ thống quản lý thân nhân
+          Hệ thống quản lý tập trung
         </p>
       </div>
 
-      {/* Menu điều hướng */}
-      <nav className="flex-1 space-y-1 px-3 py-5">
+      <nav className="flex-1 space-y-1 px-3 py-4">
         {visibleItems.map((item) => {
           const Icon = item.icon
 
           return (
             <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.end}
+              key={item.to}
+              to={item.to}
+              end={item.to === '/dashboard' || item.to === '/registrations'}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition ${
+                [
+                  'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
                   isActive
                     ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                }`
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                ].join(' ')
               }
             >
-              <Icon size={19} />
-              {item.label}
+              <Icon size={18} />
+              <span>{item.label}</span>
             </NavLink>
           )
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="border-t border-slate-200 p-4">
+      <div className="border-t border-slate-100 px-5 py-4">
         <p className="text-xs text-slate-400">
-          Phiên bản 1.0.0
+          Hệ thống quản lý thân nhân thăm khách
         </p>
       </div>
     </aside>

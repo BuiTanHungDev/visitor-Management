@@ -1,4 +1,3 @@
-
 export interface LoginRequest {
   identifier: string
   password: string
@@ -33,18 +32,28 @@ export interface RegisterResponse {
   createdAt: string
 }
 
-
 export interface CurrentUser {
   userId: string
   visitorId: string | null
   username: string | null
   fullName: string
   email: string | null
+  phone: string | null
   status: string
   roles: string[]
   permissions: string[]
 }
-
+export interface CurrentUser {
+  userId: string
+  visitorId: string | null
+  username: string | null
+  fullName: string
+  email: string | null
+  phone: string | null
+  status: string
+  roles: string[]
+  permissions: string[]
+}
 
 export interface LogoutResponse {
   message: string

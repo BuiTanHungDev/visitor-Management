@@ -1,4 +1,3 @@
-
 import axiosClient from '../api/axiosClient'
 import API_ENDPOINTS from '../api/apiEndpoints'
 
@@ -11,6 +10,17 @@ import type {
   LogoutResponse,
 } from '../../features/auth/types/auth.types'
 
+export interface UpdateProfileRequest {
+  fullName: string
+  email: string | null
+  phone: string | null
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string
+  newPassword: string
+}
+
 const authService = {
   async login(data: LoginRequest): Promise<LoginResponse> {
     const response = await axiosClient.post<LoginResponse>(
@@ -18,7 +28,6 @@ const authService = {
       data,
     )
 
-    // Lưu Access Token sau khi đăng nhập thành công.
     sessionStorage.setItem('accessToken', response.data.accessToken)
 
     return response.data
@@ -41,6 +50,24 @@ const authService = {
     return response.data
   },
 
+  async updateProfile(
+    data: UpdateProfileRequest,
+  ): Promise<void> {
+    await axiosClient.put(
+      API_ENDPOINTS.AUTH.UPDATE_PROFILE,
+      data,
+    )
+  },
+
+  async changePassword(
+    data: ChangePasswordRequest,
+  ): Promise<void> {
+    await axiosClient.put(
+      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+      data,
+    )
+  },
+
   async logout(): Promise<LogoutResponse> {
     try {
       const response = await axiosClient.post<LogoutResponse>(
@@ -49,7 +76,6 @@ const authService = {
 
       return response.data
     } finally {
-      // Xóa token kể cả khi request logout gặp lỗi.
       sessionStorage.removeItem('accessToken')
     }
   },
