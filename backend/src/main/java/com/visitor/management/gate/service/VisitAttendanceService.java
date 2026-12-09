@@ -1,14 +1,14 @@
 
-package com.visitor.management.registration.service;
+package com.visitor.management.gate.service;
 
 import com.visitor.management.common.security.CurrentUserService;
-import com.visitor.management.registration.dto.AttendanceResponse;
-import com.visitor.management.registration.dto.CheckInRequest;
+import com.visitor.management.gate.dto.AttendanceResponse;
+import com.visitor.management.gate.dto.CheckInRequest;
+import com.visitor.management.gate.entity.VisitAttendance;
+import com.visitor.management.gate.repository.VisitAttendanceRepository;
 import com.visitor.management.registration.entity.RegistrationParticipant;
-import com.visitor.management.registration.entity.VisitAttendance;
 import com.visitor.management.registration.entity.VisitRegistration;
 import com.visitor.management.registration.repository.RegistrationParticipantRepository;
-import com.visitor.management.registration.repository.VisitAttendanceRepository;
 import com.visitor.management.registration.repository.VisitRegistrationRepository;
 import com.visitor.management.user.entity.User;
 

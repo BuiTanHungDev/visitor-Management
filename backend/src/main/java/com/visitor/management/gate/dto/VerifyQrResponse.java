@@ -1,11 +1,11 @@
 
-package com.visitor.management.registration.dto;
+package com.visitor.management.gate.dto;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
-
+import com.visitor.management.registration.dto.RegistrationParticipantResponse;
 public record VerifyQrResponse(
         boolean valid,
         String message,

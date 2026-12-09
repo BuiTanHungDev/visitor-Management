@@ -1,9 +1,9 @@
 
-package com.visitor.management.registration.controller;
+package com.visitor.management.gate.controller;
 
-import com.visitor.management.registration.dto.AttendanceResponse;
-import com.visitor.management.registration.dto.CheckInRequest;
-import com.visitor.management.registration.service.VisitAttendanceService;
+import com.visitor.management.gate.dto.AttendanceResponse;
+import com.visitor.management.gate.dto.CheckInRequest;
+import com.visitor.management.gate.service.VisitAttendanceService;
 
 import jakarta.validation.Valid;
 

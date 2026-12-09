@@ -1,10 +1,10 @@
 
-package com.visitor.management.registration.repository;
-
-import com.visitor.management.registration.entity.VisitAttendance;
+package com.visitor.management.gate.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
+
+import com.visitor.management.gate.entity.VisitAttendance;
 
 import java.util.List;
 import java.util.Optional;

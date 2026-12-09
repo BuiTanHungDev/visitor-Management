@@ -1,6 +1,8 @@
 
-package com.visitor.management.registration.entity;
+package com.visitor.management.gate.entity;
 
+import com.visitor.management.registration.entity.RegistrationParticipant;
+import com.visitor.management.registration.entity.VisitRegistration;
 import com.visitor.management.user.entity.User;
 
 import jakarta.persistence.*;

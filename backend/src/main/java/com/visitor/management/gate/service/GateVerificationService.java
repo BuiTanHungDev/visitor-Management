@@ -1,8 +1,8 @@
 
-package com.visitor.management.registration.service;
+package com.visitor.management.gate.service;
 
+import com.visitor.management.gate.dto.VerifyQrResponse;
 import com.visitor.management.registration.dto.RegistrationParticipantResponse;
-import com.visitor.management.registration.dto.VerifyQrResponse;
 import com.visitor.management.registration.entity.RegistrationParticipant;
 import com.visitor.management.registration.entity.VisitRegistration;
 import com.visitor.management.registration.repository.VisitRegistrationRepository;

@@ -1,5 +1,5 @@
 
-package com.visitor.management.gate.repository;
+package com.visitor.management.visit.repository;
 
 import com.visitor.management.visit.entity.UnitVisitConfirmation;
 import org.springframework.data.jpa.repository.JpaRepository;

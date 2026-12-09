@@ -1,5 +1,5 @@
 
-package com.visitor.management.registration.dto;
+package com.visitor.management.gate.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

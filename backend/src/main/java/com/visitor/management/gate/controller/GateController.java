@@ -1,9 +1,9 @@
 
-package com.visitor.management.registration.controller;
+package com.visitor.management.gate.controller;
 
-import com.visitor.management.registration.dto.VerifyQrRequest;
-import com.visitor.management.registration.dto.VerifyQrResponse;
-import com.visitor.management.registration.service.GateVerificationService;
+import com.visitor.management.gate.dto.VerifyQrRequest;
+import com.visitor.management.gate.dto.VerifyQrResponse;
+import com.visitor.management.gate.service.GateVerificationService;
 
 import jakarta.validation.Valid;
 
