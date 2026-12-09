@@ -5,7 +5,6 @@ const axiosClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
   timeout: 15000,
   headers: {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
   },
 })
@@ -17,6 +16,17 @@ axiosClient.interceptors.request.use(
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+
+    // Để trình duyệt/Axios tự thiết lập Content-Type và boundary
+    // khi gửi FormData (upload Excel, hình ảnh, tài liệu...).
+    if (
+      typeof FormData !== 'undefined' &&
+      config.data instanceof FormData
+    ) {
+      config.headers.delete('Content-Type')
+    } else if (config.data !== undefined && config.data !== null) {
+      config.headers.set('Content-Type', 'application/json')
     }
 
     return config

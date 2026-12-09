@@ -766,7 +766,7 @@ export default function RegistrationCreatePage() {
                   <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                     <tr>
                       <th className="px-4 py-3">Quân nhân</th>
-                      <th className="px-4 py-3">Mã quân nhân</th>
+                     
                       <th className="px-4 py-3">Cấp bậc</th>
                       <th className="px-4 py-3">Chức vụ</th>
                       <th className="px-4 py-3">Đơn vị</th>
@@ -800,10 +800,7 @@ export default function RegistrationCreatePage() {
                             )}
                           </td>
 
-                          <td className="px-4 py-3 text-gray-600">
-                            {soldier.serviceNumber}
-                          </td>
-
+                          
                           <td className="px-4 py-3 text-gray-600">
                             {soldier.rankName || 'Chưa cập nhật'}
                           </td>

@@ -1,4 +1,3 @@
-
 package com.visitor.management.organization.repository;
 
 import com.visitor.management.organization.entity.OrganizationUnit;
@@ -12,4 +11,29 @@ public interface OrganizationUnitRepository
         extends JpaRepository<OrganizationUnit, UUID> {
 
     List<OrganizationUnit> findByStatusOrderByUnitNameAsc(String status);
+
+    boolean existsByParentUnit_IdAndStatus(
+            UUID parentUnitId,
+            String status
+    );
+
+    boolean existsByParentUnit_IdAndUnitCodeIgnoreCase(
+            UUID parentUnitId,
+            String unitCode
+    );
+
+    boolean existsByUnitCodeIgnoreCaseAndParentUnitIsNull(
+            String unitCode
+    );
+
+    boolean existsByParentUnit_IdAndUnitCodeIgnoreCaseAndIdNot(
+            UUID parentUnitId,
+            String unitCode,
+            UUID id
+    );
+
+    boolean existsByUnitCodeIgnoreCaseAndParentUnitIsNullAndIdNot(
+            String unitCode,
+            UUID id
+    );
 }

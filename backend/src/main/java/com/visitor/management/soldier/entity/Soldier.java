@@ -40,7 +40,7 @@ public class Soldier {
     @JoinColumn(name = "unit_id", nullable = false)
     private OrganizationUnit unit;
 
-    @Column(name = "service_number", nullable = false, length = 50)
+    @Column(name = "service_number", length = 50)
     private String serviceNumber;
 
     @Column(name = "full_name", nullable = false, length = 150)

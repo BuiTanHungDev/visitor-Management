@@ -21,9 +21,11 @@ public class OrganizationUnitQueryController {
 
     /**
      * Lấy danh sách đơn vị ACTIVE theo cấu trúc cây.
+     * Phục vụ bộ lọc đơn vị khi đăng ký thăm khách.
+     * Chỉ yêu cầu người dùng đã đăng nhập.
      */
     @GetMapping("/tree")
-    @PreAuthorize("hasAuthority('REGISTRATION_CREATE')")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<OrganizationUnitTreeResponse>> getOrganizationUnitTree() {
 
         return ResponseEntity.ok(

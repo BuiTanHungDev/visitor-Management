@@ -1,11 +1,20 @@
+
 package com.visitor.management.user.service;
 
+import com.visitor.management.user.dto.AssignRoleRequest;
 import com.visitor.management.user.dto.ChangePasswordRequest;
 import com.visitor.management.user.dto.CreateUserRequest;
 import com.visitor.management.user.dto.ResetPasswordRequest;
+import com.visitor.management.user.dto.RoleResponse;
 import com.visitor.management.user.dto.UpdateUserRequest;
 import com.visitor.management.user.dto.UserResponse;
+
+import com.visitor.management.user.entity.Role;
 import com.visitor.management.user.entity.User;
+import com.visitor.management.user.entity.UserRole;
+import com.visitor.management.user.entity.UserRoleId;
+
+import com.visitor.management.user.repository.RoleRepository;
 import com.visitor.management.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -15,8 +24,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.visitor.management.user.dto.ResetPasswordRequest;
+
+import java.util.List;
 import java.util.UUID;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +35,7 @@ import java.util.UUID;
 public class UserService {
 
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
 
     // Tạo tài khoản
@@ -44,8 +56,7 @@ public class UserService {
         User user = new User();
 
         user.setUsername(request.getUsername().trim());
-        user.setPasswordHash(
-                passwordEncoder.encode(request.getPassword()));
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setFullName(request.getFullName().trim());
         user.setEmail(email);
         user.setPhone(normalizeText(request.getPhone()));
@@ -65,10 +76,43 @@ public class UserService {
     }
 
     // Danh sách tài khoản có phân trang
-    public Page<UserResponse> getAllUsers(Pageable pageable) {
+    /**
+     * Lấy danh sách tài khoản theo nhóm.
+     */
+    public Page<UserResponse> getUsersByGroup(
+            String group,
+            Pageable pageable) {
+        String normalizedGroup = group == null
+                ? "ALL"
+                : group.trim().toUpperCase(Locale.ROOT);
 
-        return userRepository.findAll(pageable)
-                .map(this::toResponse);
+        return switch (normalizedGroup) {
+
+            case "ALL" ->
+                userRepository.findAll(pageable)
+                        .map(this::toResponse);
+
+            case "RELATIVE" ->
+                userRepository.findUsersByRoleCode(
+                        "RELATIVE",
+                        pageable).map(this::toResponse);
+
+            case "STAFF" ->
+                userRepository.findUsersByRoleCodes(
+                        List.of(
+                                "ADMIN",
+                                "APPROVER",
+                                "COMMANDER",
+                                "COORDINATOR",
+                                "GATE_OFFICER",
+                                "REGISTRATION_OFFICER",
+                                "SOLDIER_IMPORTER",
+                                "SOLDIER_EDITOR"),
+                        pageable).map(this::toResponse);
+
+            default -> throw new IllegalArgumentException(
+                    "Nhóm tài khoản không hợp lệ: " + group);
+        };
     }
 
     // Cập nhật thông tin tài khoản
@@ -82,7 +126,6 @@ public class UserService {
         String email = normalizeEmail(request.getEmail());
 
         if (email != null) {
-
             userRepository.findByEmailIgnoreCase(email)
                     .filter(existingUser -> !existingUser.getId().equals(userId))
                     .ifPresent(existingUser -> {
@@ -167,6 +210,97 @@ public class UserService {
         return toResponse(userRepository.save(user));
     }
 
+    // =============================================
+    // QUẢN LÝ VAI TRÒ TÀI KHOẢN
+    // =============================================
+
+    // Xem danh sách vai trò của một tài khoản
+    public List<RoleResponse> getUserRoles(UUID userId) {
+
+        User user = findUserWithRoles(userId);
+
+        return user.getUserRoles()
+                .stream()
+                .map(UserRole::getRole)
+                .map(RoleResponse::from)
+                .sorted((a, b) -> a.getCode().compareTo(b.getCode()))
+                .toList();
+    }
+
+    // Bổ sung vai trò cho tài khoản, không xóa vai trò cũ
+    @Transactional
+    public List<RoleResponse> assignRole(
+            UUID userId,
+            AssignRoleRequest request) {
+
+        User user = findUserWithRoles(userId);
+
+        Role role = roleRepository.findById(request.getRoleId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy vai trò: " + request.getRoleId()));
+
+        // Không cho phép tự gán quyền ADMIN qua API phân công thông thường
+        if ("ADMIN".equalsIgnoreCase(role.getCode())) {
+            throw new IllegalArgumentException(
+                    "Không thể phân công vai trò ADMIN bằng chức năng này");
+        }
+
+        boolean alreadyAssigned = user.getUserRoles()
+                .stream()
+                .anyMatch(userRole -> userRole.getRole().getId().equals(role.getId()));
+
+        if (!alreadyAssigned) {
+
+            UserRoleId userRoleId = new UserRoleId();
+            userRoleId.setUserId(user.getId());
+            userRoleId.setRoleId(role.getId());
+
+            UserRole userRole = new UserRole();
+            userRole.setId(userRoleId);
+            userRole.setUser(user);
+            userRole.setRole(role);
+
+            user.getUserRoles().add(userRole);
+
+            userRepository.save(user);
+        }
+
+        return getUserRoles(userId);
+    }
+
+    // Thu hồi một vai trò khỏi tài khoản
+    @Transactional
+    public List<RoleResponse> removeRole(
+            UUID userId,
+            UUID roleId) {
+
+        User user = findUserWithRoles(userId);
+
+        Role role = roleRepository.findById(roleId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy vai trò: " + roleId));
+
+        // Không cho phép thu hồi ADMIN qua API thông thường
+        if ("ADMIN".equalsIgnoreCase(role.getCode())) {
+            throw new IllegalArgumentException(
+                    "Không thể thu hồi vai trò ADMIN bằng chức năng này");
+        }
+
+        boolean removed = user.getUserRoles()
+                .removeIf(userRole -> userRole.getRole().getId().equals(roleId));
+
+        if (!removed) {
+            throw new IllegalArgumentException(
+                    "Tài khoản chưa được gán vai trò này");
+        }
+
+        // User.userRoles có orphanRemoval = true
+        // Khi xóa khỏi collection, Hibernate sẽ xóa liên kết user_roles
+        userRepository.save(user);
+
+        return getUserRoles(userId);
+    }
+
     // Tìm tài khoản hoặc báo lỗi
     private User findUserById(UUID userId) {
 
@@ -175,8 +309,24 @@ public class UserService {
                         "Không tìm thấy tài khoản: " + userId));
     }
 
+    // Tìm tài khoản kèm vai trò và quyền hạn
+    private User findUserWithRoles(UUID userId) {
+
+        return userRepository.findByIdWithRoles(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy tài khoản: " + userId));
+    }
+
     // Chuyển Entity sang Response DTO
     private UserResponse toResponse(User user) {
+
+        List<String> roleCodes = user.getUserRoles()
+                .stream()
+                .map(UserRole::getRole)
+                .map(Role::getCode)
+                .distinct()
+                .sorted()
+                .toList();
 
         return UserResponse.builder()
                 .id(user.getId())
@@ -188,6 +338,7 @@ public class UserService {
                 .lastLoginAt(user.getLastLoginAt())
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
+                .roleCodes(roleCodes)
                 .build();
     }
 

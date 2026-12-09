@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -19,4 +20,7 @@ public class UserResponse {
     private Instant lastLoginAt;
     private Instant createdAt;
     private Instant updatedAt;
+
+    // Danh sách mã vai trò được gán cho tài khoản
+    private List<String> roleCodes;
 }

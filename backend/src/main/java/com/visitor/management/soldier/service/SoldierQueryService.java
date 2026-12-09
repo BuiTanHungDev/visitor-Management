@@ -35,6 +35,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import com.visitor.management.soldier.dto.SoldierManagementUnitResponse;
+import java.util.Comparator;
 
 @Service
 @RequiredArgsConstructor
@@ -121,6 +123,137 @@ public class SoldierQueryService {
         /**
          * Tạo điều kiện tìm kiếm quân nhân.
          */
+
+        /**
+         * Tìm kiếm và phân trang quân nhân dành cho nhân viên quản lý.
+         *
+         * Khác với danh sách đăng ký thăm, chức năng này mặc định
+         * hiển thị tất cả trạng thái quân nhân.
+         *
+         * Chỉ quản lý quân nhân thuộc Trung đoàn 95.
+         */
+        public AvailableSoldierPageResponse getManagedSoldiers(
+                        String keyword,
+                        String rankName,
+                        String positionTitle,
+                        UUID unitId,
+                        String status,
+                        int page,
+                        int size) {
+
+                if (page < 0) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Số trang không hợp lệ.");
+                }
+
+                if (size < 1 || size > MAX_PAGE_SIZE) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.BAD_REQUEST,
+                                        "Kích thước trang phải từ 1 đến 100.");
+                }
+
+                Set<UUID> regimentUnitIds = getRegiment95UnitIds();
+
+                Set<UUID> selectedUnitIds = null;
+
+                if (unitId != null) {
+                        selectedUnitIds = getUnitAndDescendantIds(unitId);
+                }
+
+                final Set<UUID> finalSelectedUnitIds = selectedUnitIds;
+
+                Specification<Soldier> specification = (root, query, criteriaBuilder) -> {
+
+                        List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
+
+                        // Chỉ lấy quân nhân thuộc Trung đoàn 95.
+                        if (regimentUnitIds.isEmpty()) {
+                                predicates.add(criteriaBuilder.disjunction());
+                        } else {
+                                predicates.add(
+                                                root.get("unit").get("id").in(regimentUnitIds));
+                        }
+
+                        // Tìm theo họ tên hoặc số hiệu quân nhân.
+                        if (hasText(keyword)) {
+                                String pattern = toLikePattern(keyword);
+
+                                predicates.add(
+                                                criteriaBuilder.or(
+                                                                criteriaBuilder.like(
+                                                                                criteriaBuilder.lower(
+                                                                                                root.get("fullName")),
+                                                                                pattern),
+                                                                criteriaBuilder.like(
+                                                                                criteriaBuilder.lower(
+                                                                                                root.get("serviceNumber")),
+                                                                                pattern)));
+                        }
+
+                        // Lọc cấp bậc.
+                        if (hasText(rankName)) {
+                                predicates.add(
+                                                criteriaBuilder.like(
+                                                                criteriaBuilder.lower(
+                                                                                root.get("rankName")),
+                                                                toLikePattern(rankName)));
+                        }
+
+                        // Lọc chức vụ.
+                        if (hasText(positionTitle)) {
+                                predicates.add(
+                                                criteriaBuilder.like(
+                                                                criteriaBuilder.lower(
+                                                                                root.get("positionTitle")),
+                                                                toLikePattern(positionTitle)));
+                        }
+
+                        // Lọc đơn vị và các đơn vị trực thuộc.
+                        if (finalSelectedUnitIds != null) {
+                                if (finalSelectedUnitIds.isEmpty()) {
+                                        predicates.add(criteriaBuilder.disjunction());
+                                } else {
+                                        predicates.add(
+                                                        root.get("unit").get("id")
+                                                                        .in(finalSelectedUnitIds));
+                                }
+                        }
+
+                        // Lọc trạng thái nếu người dùng yêu cầu.
+                        if (hasText(status)) {
+                                predicates.add(
+                                                criteriaBuilder.equal(
+                                                                criteriaBuilder.upper(root.get("status")),
+                                                                status.trim().toUpperCase(Locale.ROOT)));
+                        }
+
+                        return criteriaBuilder.and(
+                                        predicates.toArray(
+                                                        new jakarta.persistence.criteria.Predicate[0]));
+                };
+
+                Pageable pageable = PageRequest.of(
+                                page,
+                                size,
+                                Sort.by(
+                                                Sort.Order.asc("fullName"),
+                                                Sort.Order.asc("serviceNumber")));
+
+                Page<Soldier> result = soldierRepository.findAll(
+                                specification,
+                                pageable);
+
+                Page<AvailableSoldierResponse> responsePage = result.map(this::toAvailableSoldierResponse);
+
+                return new AvailableSoldierPageResponse(
+                                responsePage.getContent(),
+                                responsePage.getTotalElements(),
+                                responsePage.getTotalPages(),
+                                responsePage.getNumber(),
+                                responsePage.getSize());
+        }
+
         private Specification<Soldier> buildAvailableSoldierSpecification(
                         String keyword,
                         String rankName,
@@ -282,7 +415,7 @@ public class SoldierQueryService {
         }
 
         /**
-         * Tạo đường dẫn đơn vị từ cấp trực tiếp lên cấp cao nhất.
+         * Tạo đường dẫn đơn vị từ cấp cao nhất xuống đơn vị trực tiếp.
          */
         private String buildUnitPath(OrganizationUnit unit) {
                 List<String> unitNames = new ArrayList<>();
@@ -294,7 +427,9 @@ public class SoldierQueryService {
                         currentUnit = currentUnit.getParentUnit();
                 }
 
-                return String.join(", ", unitNames);
+                java.util.Collections.reverse(unitNames);
+
+                return String.join(" / ", unitNames);
         }
 
         private String toShortUnitName(String unitName) {
@@ -406,6 +541,28 @@ public class SoldierQueryService {
 
                 return relationships.stream()
                                 .map(this::toRelatedVisitorResponse)
+                                .toList();
+        }
+
+        public List<SoldierManagementUnitResponse> getManagedUnits() {
+
+                Set<UUID> regiment95UnitIds = getRegiment95UnitIds();
+
+                return organizationUnitRepository.findAllById(regiment95UnitIds)
+                                .stream()
+                                .sorted(
+                                                Comparator.comparing(
+                                                                OrganizationUnit::getUnitName,
+                                                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                                .map(unit -> new SoldierManagementUnitResponse(
+                                                unit.getId(),
+                                                unit.getParentUnit() == null
+                                                                ? null
+                                                                : unit.getParentUnit().getId(),
+                                                unit.getUnitCode(),
+                                                unit.getUnitName(),
+                                                unit.getUnitType(),
+                                                unit.getStatus()))
                                 .toList();
         }
 

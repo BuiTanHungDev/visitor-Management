@@ -1,3 +1,4 @@
+
 const API_ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',
@@ -16,8 +17,7 @@ const API_ENDPOINTS = {
     SUBMIT: (id: string) => `/registrations/${id}/submit`,
 
     PENDING_REVIEW: '/registrations/pending-review',
-    START_REVIEW: (id: string) =>
-      `/registrations/${id}/start-review`,
+    START_REVIEW: (id: string) => `/registrations/${id}/start-review`,
     RETURN: (id: string) => `/registrations/${id}/return`,
     VERIFY: (id: string) => `/registrations/${id}/verify`,
     REVIEW_DETAIL: (id: string) => `/registrations/${id}/review`,
@@ -34,7 +34,13 @@ const API_ENDPOINTS = {
   },
 
   ORGANIZATION_UNIT: {
+    BASE: '/organization-units',
     TREE: '/organization-units/tree',
+    MANAGEMENT_TREE: '/organization-units/management-tree',
+    CREATE: '/organization-units',
+    UPDATE: (id: string) => `/organization-units/${id}`,
+    ACTIVATE: (id: string) => `/organization-units/${id}/activate`,
+    DEACTIVATE: (id: string) => `/organization-units/${id}/deactivate`,
   },
 
   NOTIFICATION: {
@@ -43,6 +49,23 @@ const API_ENDPOINTS = {
     MARK_AS_READ: (id: string) => `/notifications/${id}/read`,
     MARK_ALL_AS_READ: '/notifications/read-all',
   },
+
+  USER: {
+    BASE: '/users',
+    DETAIL: (userId: string) => `/users/${userId}`,
+    CREATE_STAFF: '/users/staff',
+    ROLES: (userId: string) => `/users/${userId}/roles`,
+    REMOVE_ROLE: (userId: string, roleId: string) =>
+      `/users/${userId}/roles/${roleId}`,
+    RESET_PASSWORD: (userId: string) =>
+      `/users/${userId}/reset-password`,
+  },
+
+  ROLE: {
+    BASE: '/roles',
+    PERMISSIONS: '/roles/permissions',
+  },
+
 }
 
 export default API_ENDPOINTS

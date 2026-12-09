@@ -1,0 +1,2 @@
+ALTER TABLE soldiers
+ALTER COLUMN service_number DROP NOT NULL;
