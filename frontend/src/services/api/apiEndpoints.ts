@@ -66,6 +66,14 @@ const API_ENDPOINTS = {
     PERMISSIONS: '/roles/permissions',
   },
 
+  GATE: {
+    VERIFY_QR: '/gate/verify-qr',
+    ATTENDANCE: (registrationId: string) =>
+      `/gate/registrations/${registrationId}/attendance`,
+    CHECK_IN: (registrationId: string) =>
+      `/gate/registrations/${registrationId}/attendance/check-in`,
+  },
+
 }
 
 export default API_ENDPOINTS

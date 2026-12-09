@@ -4,6 +4,7 @@ import {
   ClipboardPlus,
   LayoutDashboard,
   Network,
+  ScanLine,
   ShieldCheck,
   UserRound,
   Users,
@@ -48,6 +49,13 @@ const menuItems: MenuItem[] = [
     permission: 'REGISTRATION_REVIEW',
     role: null,
     icon: ShieldCheck,
+  },
+  {
+    label: 'Quét mã QR tại cổng',
+    to: '/gate/scan',
+    permission: 'GATE_VERIFY',
+    role: null,
+    icon: ScanLine,
   },
   {
     label: 'Quản lý đơn vị',

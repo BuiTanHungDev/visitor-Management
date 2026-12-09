@@ -16,6 +16,8 @@ import RegistrationCreatePage from '../features/registration/pages/RegistrationC
 import RegistrationReviewListPage from '../features/registration/pages/RegistrationReviewListPage'
 import RegistrationReviewDetailPage from '../features/registration/pages/RegistrationReviewDetailPage'
 
+import GateScanPage from '../features/gate/pages/GateScanPage'
+
 import UserManagementPage from '../features/user-management/pages/UserManagementPage'
 import SoldierManagementPage from '../features/soldier-management/pages/SoldierManagementPage'
 import OrganizationManagementPage from '../features/organization-management/pages/OrganizationManagementPage'
@@ -25,13 +27,11 @@ import ProtectedRoute from './ProtectedRoute'
 function AppRouter() {
   return (
     <Routes>
-      {/* Trang đăng nhập và đăng ký */}
       <Route element={<AuthLayout />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
       </Route>
 
-      {/* Các trang yêu cầu đăng nhập */}
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route
@@ -39,7 +39,6 @@ function AppRouter() {
             element={<DashboardPage />}
           />
 
-          {/* Quản lý đăng ký thăm */}
           <Route
             path="/registrations"
             element={<RegistrationListPage />}
@@ -60,7 +59,6 @@ function AppRouter() {
             element={<RegistrationDetailPage />}
           />
 
-          {/* Xử lý hồ sơ */}
           <Route element={<ProtectedRoute requiredPermission="REGISTRATION_REVIEW" />}>
             <Route
               path="/registrations/review"
@@ -73,7 +71,13 @@ function AppRouter() {
             />
           </Route>
 
-          {/* Quản lý tài khoản - ADMIN */}
+          <Route element={<ProtectedRoute requiredPermission="GATE_VERIFY" />}>
+            <Route
+              path="/gate/scan"
+              element={<GateScanPage />}
+            />
+          </Route>
+
           <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
             <Route
               path="/admin/users"
@@ -81,7 +85,6 @@ function AppRouter() {
             />
           </Route>
 
-          {/* Quản lý quân nhân */}
           <Route element={<ProtectedRoute requiredPermission="SOLDIER_VIEW" />}>
             <Route
               path="/soldiers"
@@ -89,7 +92,6 @@ function AppRouter() {
             />
           </Route>
 
-          {/* Quản lý danh mục đơn vị */}
           <Route element={<ProtectedRoute requiredPermission="ORGANIZATION_VIEW" />}>
             <Route
               path="/organization-units"
@@ -97,7 +99,6 @@ function AppRouter() {
             />
           </Route>
 
-          {/* Thông tin tài khoản */}
           <Route
             path="/profile"
             element={<ProfilePage />}

@@ -32,6 +32,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class VisitAttendanceService {
 
+    private static final String STATUS_APPROVED = "APPROVED";
+    private static final String STATUS_ACTIVE = "ACTIVE";
+
     private static final ZoneId VIETNAM_ZONE =
             ZoneId.of("Asia/Ho_Chi_Minh");
 
@@ -39,6 +42,18 @@ public class VisitAttendanceService {
     private final VisitRegistrationRepository registrationRepository;
     private final RegistrationParticipantRepository participantRepository;
     private final CurrentUserService currentUserService;
+
+    /**
+     * Kiểm tra đăng ký đã được phê duyệt.
+     */
+    private void validateApprovedRegistration(
+            VisitRegistration registration) {
+
+        if (!STATUS_APPROVED.equals(registration.getStatus())) {
+            throw new IllegalStateException(
+                    "Chỉ được điểm danh đối với lượt đăng ký đã được phê duyệt.");
+        }
+    }
 
     /**
      * Ghi nhận một người thân thực tế đến cổng.
@@ -53,11 +68,10 @@ public class VisitAttendanceService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy lượt đăng ký."));
 
-        if (!"SUBMITTED".equals(registration.getStatus())) {
-            throw new IllegalStateException(
-                    "Lượt đăng ký chưa được gửi hoặc không còn hợp lệ.");
-        }
+        // Chỉ đăng ký APPROVED mới được điểm danh.
+        validateApprovedRegistration(registration);
 
+        // Kiểm tra ngày thăm.
         LocalDate today = LocalDate.now(VIETNAM_ZONE);
 
         if (registration.getVisitDate() == null
@@ -66,10 +80,14 @@ public class VisitAttendanceService {
                     "Không thể điểm danh ngoài ngày đăng ký thăm.");
         }
 
+        // Kiểm tra khung giờ tiếp nhận.
         LocalTime currentTime = LocalTime.now(VIETNAM_ZONE);
 
-        LocalTime arrivalTime = registration.getExpectedArrivalTime();
-        LocalTime departureTime = registration.getExpectedDepartureTime();
+        LocalTime arrivalTime =
+                registration.getExpectedArrivalTime();
+
+        LocalTime departureTime =
+                registration.getExpectedDepartureTime();
 
         if (arrivalTime == null || departureTime == null) {
             throw new IllegalStateException(
@@ -82,6 +100,7 @@ public class VisitAttendanceService {
                     "Thời điểm hiện tại nằm ngoài khung giờ tiếp nhận.");
         }
 
+        // Kiểm tra người tham gia.
         RegistrationParticipant participant = participantRepository
                 .findById(request.getParticipantId())
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -94,11 +113,12 @@ public class VisitAttendanceService {
                     "Người tham gia không thuộc lượt đăng ký này.");
         }
 
-        if (!"ACTIVE".equals(participant.getStatus())) {
+        if (!STATUS_ACTIVE.equals(participant.getStatus())) {
             throw new IllegalStateException(
                     "Người tham gia không còn hiệu lực.");
         }
 
+        // Không cho phép điểm danh trùng.
         if (attendanceRepository.existsByParticipant_Id(
                 participant.getId())) {
             throw new IllegalStateException(
@@ -127,8 +147,6 @@ public class VisitAttendanceService {
      * Cán bộ cổng chính xác nhận thân nhân đã thực sự ra khỏi cổng.
      *
      * CHECKED_IN -> COMPLETED
-     *
-     * Không cần xác nhận rời đơn vị.
      */
     @Transactional
     public AttendanceResponse confirmGateExit(UUID attendanceId) {
@@ -172,6 +190,7 @@ public class VisitAttendanceService {
         AttendanceResponse response = new AttendanceResponse();
 
         response.setAttendanceId(attendance.getId());
+
         response.setRegistrationId(
                 attendance.getRegistration().getId());
 
@@ -191,19 +210,19 @@ public class VisitAttendanceService {
         if (attendance.getCheckedInBy() != null) {
             response.setCheckedInBy(
                     attendance.getCheckedInBy().getId());
+
             response.setCheckedInByName(
                     attendance.getCheckedInBy().getFullName());
         }
 
-        // Các trường xác nhận rời đơn vị được giữ lại
-        // để tương thích DTO và dữ liệu cũ.
-        // Quy trình mới không sử dụng các trường này.
+        // Giữ tương thích với dữ liệu xác nhận rời đơn vị cũ.
         response.setUnitExitConfirmedAt(
                 attendance.getUnitExitConfirmedAt());
 
         if (attendance.getUnitExitConfirmedBy() != null) {
             response.setUnitExitConfirmedBy(
                     attendance.getUnitExitConfirmedBy().getId());
+
             response.setUnitExitConfirmedByName(
                     attendance.getUnitExitConfirmedBy().getFullName());
         }
@@ -214,6 +233,7 @@ public class VisitAttendanceService {
         if (attendance.getGateExitConfirmedBy() != null) {
             response.setGateExitConfirmedBy(
                     attendance.getGateExitConfirmedBy().getId());
+
             response.setGateExitConfirmedByName(
                     attendance.getGateExitConfirmedBy().getFullName());
         }
@@ -236,6 +256,8 @@ public class VisitAttendanceService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy lượt đăng ký."));
 
+        validateApprovedRegistration(registration);
+
         Collection<RegistrationParticipant> participants =
                 registration.getParticipants();
 
@@ -254,7 +276,7 @@ public class VisitAttendanceService {
 
         for (RegistrationParticipant participant : participants) {
 
-            if (!"ACTIVE".equals(participant.getStatus())) {
+            if (!STATUS_ACTIVE.equals(participant.getStatus())) {
                 continue;
             }
 
@@ -267,7 +289,8 @@ public class VisitAttendanceService {
                 response.setRegistrationId(registration.getId());
                 response.setParticipantId(participant.getId());
                 response.setParticipantName(participant.getFullName());
-                response.setRepresentative(participant.getRepresentative());
+                response.setRepresentative(
+                        participant.getRepresentative());
                 response.setStatus("NOT_ARRIVED");
 
                 responses.add(response);
