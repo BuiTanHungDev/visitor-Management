@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import {
   Bell,
@@ -193,14 +192,14 @@ function NotificationBell() {
           <button
             type="button"
             aria-label="Đóng bảng thông báo"
-            className="fixed inset-0 z-30 cursor-default"
+            className="fixed inset-0 z-30 cursor-default bg-slate-900/20 sm:bg-transparent"
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="absolute right-0 z-40 mt-3 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <div>
-                <h3 className="font-bold text-slate-900">
+          <div className="fixed inset-x-3 top-16 z-40 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-3 sm:w-96">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-3 sm:px-4">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 sm:text-base">
                   Thông báo
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
@@ -211,7 +210,7 @@ function NotificationBell() {
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 aria-label="Đóng"
               >
                 <X size={18} />
@@ -219,28 +218,28 @@ function NotificationBell() {
             </div>
 
             {unreadCount > 0 && (
-              <div className="flex justify-end border-b border-slate-100 px-4 py-2">
+              <div className="flex justify-end border-b border-slate-100 px-3.5 py-2 sm:px-4">
                 <button
                   type="button"
                   disabled={isMarkingAll}
                   onClick={() => void handleMarkAllAsRead()}
-                  className="flex items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 text-xs font-medium text-blue-700 hover:text-blue-900 disabled:opacity-50"
                 >
                   {isMarkingAll ? (
                     <LoaderCircle size={14} className="animate-spin" />
                   ) : (
                     <CheckCheck size={14} />
                   )}
-                  Đánh dấu tất cả đã đọc
+                  <span>Đánh dấu tất cả đã đọc</span>
                 </button>
               </div>
             )}
 
-            <div className="max-h-[min(65vh,28rem)] overflow-y-auto">
+            <div className="max-h-[min(68dvh,28rem)] overflow-y-auto">
               {isLoading ? (
                 <div className="flex items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500">
                   <LoaderCircle size={18} className="animate-spin" />
-                  Đang tải thông báo...
+                  <span>Đang tải thông báo...</span>
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="px-4 py-10 text-center">
@@ -263,20 +262,20 @@ function NotificationBell() {
                     onClick={() => void handleOpenNotification(item)}
                     disabled={processingId === item.id}
                     className={[
-                      'flex w-full gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50',
+                      'flex w-full gap-2.5 border-b border-slate-100 px-3.5 py-3 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:gap-3 sm:px-4',
                       item.read ? 'bg-white' : 'bg-blue-50/60',
                     ].join(' ')}
                   >
                     <div className="mt-0.5 shrink-0">
                       <span
                         className={[
-                          'flex h-9 w-9 items-center justify-center rounded-full',
+                          'flex h-8 w-8 items-center justify-center rounded-full sm:h-9 sm:w-9',
                           item.read
                             ? 'bg-slate-100 text-slate-500'
                             : 'bg-blue-100 text-blue-700',
                         ].join(' ')}
                       >
-                        <Bell size={17} />
+                        <Bell size={16} className="sm:h-[17px] sm:w-[17px]" />
                       </span>
                     </div>
 
@@ -284,7 +283,7 @@ function NotificationBell() {
                       <div className="flex items-start justify-between gap-2">
                         <p
                           className={[
-                            'text-sm',
+                            'break-words text-xs sm:text-sm',
                             item.read
                               ? 'font-medium text-slate-700'
                               : 'font-bold text-slate-900',
@@ -298,13 +297,13 @@ function NotificationBell() {
                         )}
                       </div>
 
-                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
+                      <p className="mt-1 line-clamp-2 break-words text-xs leading-5 text-slate-600">
                         {item.content}
                       </p>
 
-                      <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
-                        <Clock size={12} />
-                        {formatNotificationTime(item.createdAt)}
+                      <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400 sm:mt-2">
+                        <Clock size={12} className="shrink-0" />
+                        <span>{formatNotificationTime(item.createdAt)}</span>
                       </p>
                     </div>
                   </button>
@@ -312,14 +311,14 @@ function NotificationBell() {
               )}
             </div>
 
-            <div className="border-t border-slate-100 px-4 py-2">
+            <div className="border-t border-slate-100 px-3.5 py-2 sm:px-4">
               <button
                 type="button"
                 onClick={() => {
                   setIsOpen(false)
                   void loadNotifications(true)
                 }}
-                className="w-full py-1 text-center text-xs font-medium text-blue-700 hover:text-blue-900"
+                className="min-h-[36px] w-full py-1.5 text-center text-xs font-medium text-blue-700 hover:text-blue-900"
               >
                 Làm mới danh sách
               </button>

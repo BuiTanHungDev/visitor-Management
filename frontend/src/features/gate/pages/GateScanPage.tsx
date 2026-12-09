@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 import axios from 'axios'
 import {
@@ -222,6 +221,11 @@ function GateScanPage() {
         )
       }
 
+      const containerEl = document.getElementById('gate-qr-reader')
+      const boxSize = containerEl
+        ? Math.max(180, Math.min(250, containerEl.clientWidth - 48))
+        : 220
+
       const scanner = new Html5Qrcode('gate-qr-reader')
       scannerRef.current = scanner
 
@@ -229,7 +233,7 @@ function GateScanPage() {
         { facingMode: 'environment' },
         {
           fps: 10,
-          qrbox: { width: 250, height: 250 },
+          qrbox: { width: boxSize, height: boxSize },
           aspectRatio: 1,
         },
         (decodedText) => {
@@ -300,18 +304,18 @@ function GateScanPage() {
   const totalParticipants = registration?.participants?.length ?? 0
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
       <div>
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-blue-100 p-3 text-blue-700">
-            <ScanLine size={25} />
+        <div className="flex items-start gap-3 sm:items-center">
+          <div className="shrink-0 rounded-xl bg-blue-100 p-2.5 text-blue-700 sm:p-3">
+            <ScanLine size={22} className="sm:h-[25px] sm:w-[25px]" />
           </div>
 
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
               Quét mã QR tại cổng
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-xs text-slate-500 sm:text-sm">
               Xác minh đăng ký và ghi nhận thân nhân đến thăm.
             </p>
           </div>
@@ -319,38 +323,38 @@ function GateScanPage() {
       </div>
 
       {errorMessage && (
-        <div className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          <XCircle size={19} className="mt-0.5 shrink-0" />
-          <span>{errorMessage}</span>
+        <div className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 sm:gap-3 sm:p-4 sm:text-sm">
+          <XCircle size={18} className="mt-0.5 shrink-0" />
+          <span className="break-words">{errorMessage}</span>
         </div>
       )}
 
       {successMessage && (
-        <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-          <CheckCircle2 size={19} className="mt-0.5 shrink-0" />
-          <span>{successMessage}</span>
+        <div className="flex items-start gap-2.5 rounded-lg border border-green-200 bg-green-50 p-3.5 text-xs text-green-700 sm:gap-3 sm:p-4 sm:text-sm">
+          <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+          <span className="break-words">{successMessage}</span>
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="flex items-center gap-2 font-semibold text-slate-800">
-            <Camera size={19} />
-            Camera quét mã QR
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800 sm:text-base">
+            <Camera size={18} className="shrink-0" />
+            <span>Camera quét mã QR</span>
           </h2>
 
           <div
             id="gate-qr-reader"
-            className="mt-4 min-h-64 overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50"
+            className="mt-3 min-h-52 overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 sm:mt-4 sm:min-h-64"
           />
 
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
             {!isScanning ? (
               <button
                 type="button"
                 onClick={startScanner}
                 disabled={isVerifying}
-                className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 <Camera size={17} />
                 Bật camera
@@ -359,7 +363,7 @@ function GateScanPage() {
               <button
                 type="button"
                 onClick={() => void stopScanner()}
-                className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50"
+                className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 sm:w-auto"
               >
                 <CameraOff size={17} />
                 Tắt camera
@@ -367,10 +371,10 @@ function GateScanPage() {
             )}
           </div>
 
-          <div className="mt-6 border-t border-slate-100 pt-5">
+          <div className="mt-5 border-t border-slate-100 pt-4 sm:mt-6 sm:pt-5">
             <label
               htmlFor="qr-token"
-              className="mb-2 block text-sm font-medium text-slate-700"
+              className="mb-2 block text-xs font-medium text-slate-700 sm:text-sm"
             >
               Hoặc nhập mã QR thủ công
             </label>
@@ -387,13 +391,13 @@ function GateScanPage() {
                 value={qrToken}
                 onChange={(event) => setQrToken(event.target.value)}
                 placeholder="Nhập mã token QR..."
-                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
 
               <button
                 type="submit"
                 disabled={!qrToken.trim() || isVerifying}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isVerifying ? (
                   <LoaderCircle size={17} className="animate-spin" />
@@ -406,25 +410,25 @@ function GateScanPage() {
           </div>
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="flex items-center gap-2 font-semibold text-slate-800">
-            <ShieldCheck size={19} />
-            Thông tin đăng ký
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800 sm:text-base">
+            <ShieldCheck size={18} className="shrink-0" />
+            <span>Thông tin đăng ký</span>
           </h2>
 
           {!registration && (
-            <div className="flex min-h-64 flex-col items-center justify-center text-center text-slate-400">
-              <ScanLine size={42} strokeWidth={1.3} />
-              <p className="mt-3 text-sm">
+            <div className="flex min-h-52 flex-col items-center justify-center px-3 text-center text-slate-400 sm:min-h-64">
+              <ScanLine size={40} strokeWidth={1.3} />
+              <p className="mt-3 text-xs sm:text-sm">
                 Quét hoặc nhập mã QR để xem thông tin đăng ký.
               </p>
             </div>
           )}
 
           {registration && (
-            <div className="mt-4 space-y-4">
+            <div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
               <div
-                className={`rounded-lg p-3 text-sm font-medium ${
+                className={`rounded-lg p-3 text-xs font-medium sm:text-sm ${
                   registration.valid
                     ? 'bg-green-50 text-green-700'
                     : 'bg-red-50 text-red-700'
@@ -433,17 +437,17 @@ function GateScanPage() {
                 {registration.valid
                   ? 'Mã QR hợp lệ'
                   : 'Mã QR không hợp lệ'}
-                <p className="mt-1 font-normal">
+                <p className="mt-1 break-words font-normal">
                   {registration.message}
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3">
                 <div className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs text-slate-500">
                     Mã đăng ký
                   </p>
-                  <p className="mt-1 break-all font-semibold text-slate-800">
+                  <p className="mt-1 break-all text-sm font-semibold text-slate-800">
                     {registration.registrationCode || '—'}
                   </p>
                 </div>
@@ -452,7 +456,7 @@ function GateScanPage() {
                   <p className="text-xs text-slate-500">
                     Ngày thăm
                   </p>
-                  <p className="mt-1 font-semibold text-slate-800">
+                  <p className="mt-1 text-sm font-semibold text-slate-800">
                     {formatDate(registration.visitDate)}
                   </p>
                 </div>
@@ -461,7 +465,7 @@ function GateScanPage() {
                   <p className="text-xs text-slate-500">
                     Giờ đến
                   </p>
-                  <p className="mt-1 font-semibold text-slate-800">
+                  <p className="mt-1 text-sm font-semibold text-slate-800">
                     {formatTime(registration.expectedArrivalTime)}
                   </p>
                 </div>
@@ -470,17 +474,22 @@ function GateScanPage() {
                   <p className="text-xs text-slate-500">
                     Giờ rời dự kiến
                   </p>
-                  <p className="mt-1 font-semibold text-slate-800">
+                  <p className="mt-1 text-sm font-semibold text-slate-800">
                     {formatTime(registration.expectedDepartureTime)}
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-2 border-t border-slate-100 pt-4">
-                <div className="flex items-center gap-2 text-sm">
-                  <ShieldCheck size={17} className="text-slate-400" />
-                  <span className="text-slate-500">Quân nhân:</span>
-                  <strong className="text-slate-800">
+              <div className="space-y-2 border-t border-slate-100 pt-3 sm:pt-4">
+                <div className="flex items-start gap-2 text-xs sm:items-center sm:text-sm">
+                  <ShieldCheck
+                    size={17}
+                    className="mt-0.5 shrink-0 text-slate-400 sm:mt-0"
+                  />
+                  <span className="shrink-0 text-slate-500">
+                    Quân nhân:
+                  </span>
+                  <strong className="break-words text-slate-800">
                     {registration.soldierRank
                       ? `${registration.soldierRank} `
                       : ''}
@@ -488,10 +497,15 @@ function GateScanPage() {
                   </strong>
                 </div>
 
-                <div className="flex items-center gap-2 text-sm">
-                  <UserRound size={17} className="text-slate-400" />
-                  <span className="text-slate-500">Người đăng ký:</span>
-                  <strong className="text-slate-800">
+                <div className="flex items-start gap-2 text-xs sm:items-center sm:text-sm">
+                  <UserRound
+                    size={17}
+                    className="mt-0.5 shrink-0 text-slate-400 sm:mt-0"
+                  />
+                  <span className="shrink-0 text-slate-500">
+                    Người đăng ký:
+                  </span>
+                  <strong className="break-words text-slate-800">
                     {registration.registrantName || '—'}
                   </strong>
                 </div>
@@ -503,13 +517,13 @@ function GateScanPage() {
 
       {registration?.valid && (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="flex items-center gap-2 font-semibold text-slate-800">
-                <Users size={19} />
-                Danh sách thân nhân tham gia
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-200 p-4 sm:flex-row sm:items-center sm:p-5">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800 sm:text-base">
+                <Users size={18} className="shrink-0" />
+                <span>Danh sách thân nhân tham gia</span>
               </h2>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 sm:text-sm">
                 Đối chiếu giấy tờ và xác nhận từng người tại cổng.
               </p>
             </div>
@@ -522,7 +536,7 @@ function GateScanPage() {
                 }
               }}
               disabled={loadingAttendance}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
             >
               <RefreshCw
                 size={16}
@@ -532,33 +546,39 @@ function GateScanPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-b border-slate-100 bg-slate-50 p-4 sm:grid-cols-3">
-            <div>
-              <p className="text-xs text-slate-500">Tổng số người</p>
-              <p className="mt-1 text-xl font-bold text-slate-800">
+          <div className="grid grid-cols-3 gap-2 border-b border-slate-100 bg-slate-50 p-3 sm:gap-3 sm:p-4">
+            <div className="rounded-lg bg-white p-2.5 sm:bg-transparent sm:p-0">
+              <p className="text-[11px] text-slate-500 sm:text-xs">
+                Tổng số người
+              </p>
+              <p className="mt-1 text-lg font-bold text-slate-800 sm:text-xl">
                 {totalParticipants}
               </p>
             </div>
 
-            <div>
-              <p className="text-xs text-slate-500">Đã check-in</p>
-              <p className="mt-1 text-xl font-bold text-green-700">
+            <div className="rounded-lg bg-white p-2.5 sm:bg-transparent sm:p-0">
+              <p className="text-[11px] text-slate-500 sm:text-xs">
+                Đã check-in
+              </p>
+              <p className="mt-1 text-lg font-bold text-green-700 sm:text-xl">
                 {checkedInCount}
               </p>
             </div>
 
-            <div>
-              <p className="text-xs text-slate-500">Chưa check-in</p>
-              <p className="mt-1 text-xl font-bold text-amber-600">
+            <div className="rounded-lg bg-white p-2.5 sm:bg-transparent sm:p-0">
+              <p className="text-[11px] text-slate-500 sm:text-xs">
+                Chưa check-in
+              </p>
+              <p className="mt-1 text-lg font-bold text-amber-600 sm:text-xl">
                 {Math.max(0, totalParticipants - checkedInCount)}
               </p>
             </div>
           </div>
 
           {loadingAttendance ? (
-            <div className="flex items-center justify-center gap-2 p-10 text-sm text-slate-500">
+            <div className="flex items-center justify-center gap-2 p-8 text-xs text-slate-500 sm:p-10 sm:text-sm">
               <LoaderCircle size={18} className="animate-spin" />
-              Đang tải danh sách điểm danh...
+              <span>Đang tải danh sách điểm danh...</span>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
@@ -578,12 +598,12 @@ function GateScanPage() {
                 return (
                   <div
                     key={participant.participantId}
-                    className="space-y-3 p-5"
+                    className="space-y-3 p-4 sm:p-5"
                   >
-                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                    <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-start sm:gap-3">
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-semibold text-slate-800">
+                          <h3 className="break-words text-sm font-semibold text-slate-800 sm:text-base">
                             {participant.fullName}
                           </h3>
 
@@ -594,7 +614,7 @@ function GateScanPage() {
                           )}
                         </div>
 
-                        <div className="mt-2 space-y-1 text-sm text-slate-500">
+                        <div className="mt-2 space-y-1 break-words text-xs text-slate-500 sm:text-sm">
                           <p>
                             Giấy tờ:{' '}
                             {participant.identityDocumentType || '—'}
@@ -612,7 +632,7 @@ function GateScanPage() {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
                         <span
                           className={`rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
                         >
@@ -621,8 +641,8 @@ function GateScanPage() {
 
                         {record?.checkedInAt && (
                           <span className="flex items-center gap-1 text-xs text-slate-500">
-                            <Clock size={13} />
-                            {formatDateTime(record.checkedInAt)}
+                            <Clock size={13} className="shrink-0" />
+                            <span>{formatDateTime(record.checkedInAt)}</span>
                           </span>
                         )}
                       </div>
@@ -641,14 +661,14 @@ function GateScanPage() {
                           }
                           maxLength={500}
                           placeholder="Ghi chú đối chiếu (không bắt buộc)"
-                          className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                          className="min-h-[40px] min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
                         />
 
                         <button
                           type="button"
                           onClick={() => void handleCheckIn(participant)}
                           disabled={isProcessing || checkingInId !== null}
-                          className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {isProcessing ? (
                             <LoaderCircle
@@ -664,7 +684,7 @@ function GateScanPage() {
                     )}
 
                     {isCheckedIn && (
-                      <p className="border-t border-slate-100 pt-3 text-xs text-green-700">
+                      <p className="break-words border-t border-slate-100 pt-3 text-xs text-green-700">
                         Đã xác nhận bởi:{' '}
                         {record?.checkedInByName || 'Cán bộ cổng'}
                       </p>
@@ -674,7 +694,7 @@ function GateScanPage() {
               })}
 
               {registration.participants.length === 0 && (
-                <p className="p-8 text-center text-sm text-slate-500">
+                <p className="p-8 text-center text-xs text-slate-500 sm:text-sm">
                   Đăng ký chưa có người tham gia.
                 </p>
               )}

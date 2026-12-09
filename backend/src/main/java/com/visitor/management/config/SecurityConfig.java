@@ -1,6 +1,8 @@
+
 package com.visitor.management.config;
 
 import com.visitor.management.security.filter.JwtAuthenticationFilter;
+
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -13,8 +15,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-// Để frontend gọi backend
-import org.springframework.context.annotation.Bean;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -25,103 +25,119 @@ import java.util.List;
 @EnableMethodSecurity
 public class SecurityConfig {
 
-        private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-        public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
-                this.jwtAuthenticationFilter = jwtAuthenticationFilter;
-        }
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
 
-        @Bean
-        public PasswordEncoder passwordEncoder() {
-                return new BCryptPasswordEncoder(12);
-        }
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
+    }
 
-        @Bean
-        public SecurityFilterChain securityFilterChain(HttpSecurity http)
-                        throws Exception {
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http)
+            throws Exception {
 
-                http
-                                // API sử dụng JWT nên không cần CSRF.
-                                .csrf(AbstractHttpConfigurer::disable)
-                                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-                                // Không sử dụng HTTP Session.
-                                .sessionManagement(session -> session
-                                                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        http
+                // API sử dụng JWT nên không cần CSRF.
+                .csrf(AbstractHttpConfigurer::disable)
 
-                                // Tắt các cơ chế xác thực mặc định.
-                                .formLogin(AbstractHttpConfigurer::disable)
-                                .httpBasic(AbstractHttpConfigurer::disable)
-                                .logout(AbstractHttpConfigurer::disable)
+                // Cấu hình CORS.
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-                                // Quy định quyền truy cập.
-                                .authorizeHttpRequests(auth -> auth
-                                                .requestMatchers(
-                                                                HttpMethod.POST,
-                                                                "/api/v1/auth/register",
-                                                                "/api/v1/auth/login",
-                                                                "/api/v1/auth/otp/request",
-                                                                "/api/v1/auth/otp/verify")
-                                                .permitAll()
-                                                .anyRequest().authenticated())
+                // Không sử dụng HTTP Session.
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                                // Xử lý lỗi xác thực và phân quyền.
-                                .exceptionHandling(exceptions -> exceptions
-                                                .authenticationEntryPoint(
-                                                                (request, response, exception) -> response
-                                                                                .sendError(401, "Unauthorized"))
-                                                .accessDeniedHandler(
-                                                                (request, response, exception) -> response
-                                                                                .sendError(403, "Forbidden")))
+                // Tắt các cơ chế xác thực mặc định.
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
 
-                                // Đưa JWT Filter vào Spring Security Filter Chain.
-                                .addFilterBefore(
-                                                jwtAuthenticationFilter,
-                                                UsernamePasswordAuthenticationFilter.class);
+                // Quy định quyền truy cập.
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/otp/request",
+                                "/api/v1/auth/otp/verify")
+                        .permitAll()
+                        .anyRequest().authenticated())
 
-                return http.build();
-        }
+                // Xử lý lỗi xác thực và phân quyền.
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint(
+                                (request, response, exception) ->
+                                        response.sendError(401, "Unauthorized"))
+                        .accessDeniedHandler(
+                                (request, response, exception) ->
+                                        response.sendError(403, "Forbidden")))
 
-        /**
-         * Ngăn Spring Boot đăng ký JWT Filter thêm một lần
-         * ở Servlet Container bên ngoài Spring Security.
-         */
-        @Bean
-        public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(JwtAuthenticationFilter filter) {
+                // Đưa JWT Filter vào Spring Security Filter Chain.
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class);
 
-                FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>();
+        return http.build();
+    }
 
-                registration.setFilter(filter);
-                registration.setEnabled(false);
+    /**
+     * Ngăn Spring Boot đăng ký JWT Filter thêm một lần
+     * ở Servlet Container bên ngoài Spring Security.
+     */
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
+            JwtAuthenticationFilter filter) {
 
-                return registration;
-        }
+        FilterRegistrationBean<JwtAuthenticationFilter> registration =
+                new FilterRegistrationBean<>();
 
-        @Bean
-        public CorsConfigurationSource corsConfigurationSource() {
-                CorsConfiguration configuration = new CorsConfiguration();
+        registration.setFilter(filter);
+        registration.setEnabled(false);
 
-                configuration.setAllowedOrigins(List.of(
-                                "http://localhost:5173"));
+        return registration;
+    }
 
-                configuration.setAllowedMethods(List.of(
-                                "GET",
-                                "POST",
-                                "PUT",
-                                "PATCH",
-                                "DELETE",
-                                "OPTIONS"));
+    /**
+     * Cấu hình CORS cho frontend HTTPS trên máy tính và Android.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
 
-                configuration.setAllowedHeaders(List.of(
-                                "Authorization",
-                                "Content-Type",
-                                "Accept"));
+        CorsConfiguration configuration = new CorsConfiguration();
 
-                configuration.setAllowCredentials(false);
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "https://localhost:5173",
+                "https://192.168.1.105:5173",
+                "https://10.89.211.82:5173/"
+        ));
 
-                UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        configuration.setAllowedMethods(List.of(
+                "GET",
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE",
+                "OPTIONS"
+        ));
 
-                source.registerCorsConfiguration("/**", configuration);
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept"
+        ));
 
-                return source;
-        }
+        configuration.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", configuration);
+
+        return source;
+    }
 }

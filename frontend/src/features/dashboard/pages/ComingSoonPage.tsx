@@ -1,4 +1,3 @@
-
 import { useLocation } from 'react-router-dom'
 
 function ComingSoonPage() {
@@ -10,9 +9,11 @@ function ComingSoonPage() {
       : 'Thông tin cá nhân'
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-8">
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-      <p className="mt-2 text-sm text-slate-500">
+    <div className="mx-auto max-w-4xl rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 md:p-8">
+      <h1 className="break-words text-lg font-bold text-slate-900 sm:text-xl">
+        {title}
+      </h1>
+      <p className="mt-1.5 text-xs text-slate-500 sm:mt-2 sm:text-sm">
         Chức năng đang được xây dựng.
       </p>
     </div>

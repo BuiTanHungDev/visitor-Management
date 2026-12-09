@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -12,6 +11,7 @@ import {
   ChevronRight,
   ClipboardList,
   CheckCircle2,
+  Clock,
 } from 'lucide-react'
 
 import registrationService from '../services/registrationService'
@@ -141,18 +141,18 @@ export default function RegistrationReviewListPage() {
   ).length
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
+    <div className="mx-auto w-full max-w-7xl space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
       {/* Tiêu đề */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <ClipboardList className="text-blue-600" size={26} />
-            <h1 className="text-2xl font-bold text-gray-900">
+            <ClipboardList className="shrink-0 text-blue-600" size={24} />
+            <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
               Quản lý hồ sơ thăm khách
             </h1>
           </div>
 
-          <p className="mt-2 text-sm text-gray-500">
+          <p className="mt-1.5 text-xs text-gray-500 sm:mt-2 sm:text-sm">
             {isApprovalQueue
               ? 'Danh sách hồ sơ đã được xác minh, đang chờ Chỉ huy xem xét phê duyệt.'
               : 'Tiếp nhận và xử lý hồ sơ đăng ký thăm khách của thân nhân quân nhân.'}
@@ -163,137 +163,155 @@ export default function RegistrationReviewListPage() {
           type="button"
           onClick={() => void loadRegistrations()}
           disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-[42px] w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:py-2.5"
         >
           <RefreshCw
             size={16}
             className={loading ? 'animate-spin' : ''}
           />
-          Làm mới
+          <span>Làm mới</span>
         </button>
       </div>
 
       {/* Hai nhóm công việc */}
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-2 shadow-sm sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm sm:grid-cols-2 sm:gap-3">
         <button
           type="button"
           onClick={() => handleQueueChange('REVIEW')}
-          className={`flex items-center gap-3 rounded-lg px-4 py-4 text-left transition ${
+          className={`flex min-h-[56px] items-center gap-3 rounded-lg px-3.5 py-3 text-left transition sm:px-4 sm:py-4 ${
             !isApprovalQueue
               ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200'
               : 'text-gray-600 hover:bg-gray-50'
           }`}
         >
           <div
-            className={`rounded-lg p-2 ${
+            className={`shrink-0 rounded-lg p-2 ${
               !isApprovalQueue ? 'bg-blue-100' : 'bg-gray-100'
             }`}
           >
-            <ClipboardList size={22} />
+            <ClipboardList size={20} className="sm:h-[22px] sm:w-[22px]" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Tiếp nhận, xác minh</p>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="truncate text-sm font-semibold sm:text-base">
+              Tiếp nhận, xác minh
+            </p>
+            <p className="mt-0.5 truncate text-xs text-gray-500 sm:mt-1">
               Hồ sơ mới gửi và đang xử lý
             </p>
           </div>
 
           {!isApprovalQueue && (
-            <CheckCircle2 size={20} className="shrink-0" />
+            <CheckCircle2 size={18} className="shrink-0 sm:h-5 sm:w-5" />
           )}
         </button>
 
         <button
           type="button"
           onClick={() => handleQueueChange('APPROVAL')}
-          className={`flex items-center gap-3 rounded-lg px-4 py-4 text-left transition ${
+          className={`flex min-h-[56px] items-center gap-3 rounded-lg px-3.5 py-3 text-left transition sm:px-4 sm:py-4 ${
             isApprovalQueue
               ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
               : 'text-gray-600 hover:bg-gray-50'
           }`}
         >
           <div
-            className={`rounded-lg p-2 ${
+            className={`shrink-0 rounded-lg p-2 ${
               isApprovalQueue ? 'bg-indigo-100' : 'bg-gray-100'
             }`}
           >
-            <ShieldCheck size={22} />
+            <ShieldCheck size={20} className="sm:h-[22px] sm:w-[22px]" />
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Chờ Chỉ huy phê duyệt</p>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className="truncate text-sm font-semibold sm:text-base">
+              Chờ Chỉ huy phê duyệt
+            </p>
+            <p className="mt-0.5 truncate text-xs text-gray-500 sm:mt-1">
               Hồ sơ đã được xác minh
             </p>
           </div>
 
           {isApprovalQueue && (
-            <CheckCircle2 size={20} className="shrink-0" />
+            <CheckCircle2 size={18} className="shrink-0 sm:h-5 sm:w-5" />
           )}
         </button>
       </div>
 
       {/* Thống kê */}
       {isApprovalQueue ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-gray-500 sm:text-sm">
                 Tổng hồ sơ chờ phê duyệt
               </p>
-              <FileText className="text-indigo-600" size={22} />
+              <FileText
+                className="shrink-0 text-indigo-600"
+                size={20}
+              />
             </div>
 
-            <p className="mt-3 text-3xl font-bold text-indigo-600">
+            <p className="mt-2 text-2xl font-bold text-indigo-600 sm:mt-3 sm:text-3xl">
               {registrations.length}
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">
+          <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-gray-500 sm:text-sm">
                 Hồ sơ đã xác minh
               </p>
-              <CheckCircle2 className="text-green-600" size={22} />
+              <CheckCircle2
+                className="shrink-0 text-green-600"
+                size={20}
+              />
             </div>
 
-            <p className="mt-3 text-3xl font-bold text-green-600">
+            <p className="mt-2 text-2xl font-bold text-green-600 sm:mt-3 sm:text-3xl">
               {verifiedCount}
             </p>
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">Tổng hồ sơ cần xử lý</p>
-              <FileText className="text-blue-600" size={22} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          <div className="col-span-2 rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:col-span-1 sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-gray-500 sm:text-sm">
+                Tổng hồ sơ cần xử lý
+              </p>
+              <FileText className="shrink-0 text-blue-600" size={20} />
             </div>
 
-            <p className="mt-3 text-3xl font-bold text-gray-900">
+            <p className="mt-2 text-2xl font-bold text-gray-900 sm:mt-3 sm:text-3xl">
               {registrations.length}
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">Chờ tiếp nhận</p>
-              <CalendarDays className="text-blue-600" size={22} />
+          <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-gray-500 sm:text-sm">Chờ tiếp nhận</p>
+              <CalendarDays
+                className="shrink-0 text-blue-600"
+                size={20}
+              />
             </div>
 
-            <p className="mt-3 text-3xl font-bold text-blue-600">
+            <p className="mt-2 text-2xl font-bold text-blue-600 sm:mt-3 sm:text-3xl">
               {submittedCount}
             </p>
           </div>
 
-          <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-500">Đang xử lý</p>
-              <ShieldCheck className="text-amber-600" size={22} />
+          <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs text-gray-500 sm:text-sm">Đang xử lý</p>
+              <ShieldCheck
+                className="shrink-0 text-amber-600"
+                size={20}
+              />
             </div>
 
-            <p className="mt-3 text-3xl font-bold text-amber-600">
+            <p className="mt-2 text-2xl font-bold text-amber-600 sm:mt-3 sm:text-3xl">
               {underReviewCount}
             </p>
           </div>
@@ -301,12 +319,12 @@ export default function RegistrationReviewListPage() {
       )}
 
       {/* Tìm kiếm và lọc */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="grid gap-4 md:grid-cols-[1fr_220px]">
-          <div className="relative">
+      <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px] sm:gap-4">
+          <div className="relative min-w-0">
             <Search
-              size={19}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              size={18}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
             />
 
             <input
@@ -314,14 +332,14 @@ export default function RegistrationReviewListPage() {
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Tìm mã hồ sơ, tên quân nhân hoặc thân nhân..."
-              className="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="w-full min-w-0 rounded-lg border border-gray-300 py-2.5 pl-9 pr-3.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:pl-10 sm:pr-4"
             />
           </div>
 
           <select
             value={statusFilter}
             onChange={(event) => setStatusFilter(event.target.value)}
-            className="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"
+            className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="ALL">Tất cả trạng thái</option>
 
@@ -339,37 +357,37 @@ export default function RegistrationReviewListPage() {
 
       {/* Thông báo lỗi */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="break-words rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 sm:p-4 sm:text-sm">
           {error}
         </div>
       )}
 
       {/* Danh sách */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-          <h2 className="font-semibold text-gray-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
+          <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
             {isApprovalQueue
               ? 'Danh sách hồ sơ chờ phê duyệt'
               : 'Danh sách hồ sơ tiếp nhận'}
           </h2>
 
-          <span className="text-sm text-gray-500">
+          <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600 sm:bg-transparent sm:p-0 sm:text-sm sm:font-normal sm:text-gray-500">
             {filteredRegistrations.length} hồ sơ
           </span>
         </div>
 
         {loading ? (
-          <div className="flex min-h-64 items-center justify-center">
-            <LoaderCircle className="h-8 w-8 animate-spin text-blue-600" />
-            <span className="ml-3 text-sm text-gray-500">
+          <div className="flex min-h-56 items-center justify-center px-4 sm:min-h-64">
+            <LoaderCircle className="h-7 w-7 animate-spin text-blue-600 sm:h-8 sm:w-8" />
+            <span className="ml-3 text-xs text-gray-500 sm:text-sm">
               Đang tải danh sách hồ sơ...
             </span>
           </div>
         ) : filteredRegistrations.length === 0 ? (
-          <div className="flex min-h-64 flex-col items-center justify-center px-4 text-center">
-            <FileText className="mb-3 text-gray-300" size={42} />
+          <div className="flex min-h-56 flex-col items-center justify-center px-4 py-8 text-center sm:min-h-64">
+            <FileText className="mb-3 text-gray-300" size={40} />
 
-            <p className="font-medium text-gray-700">
+            <p className="text-sm font-medium text-gray-700 sm:text-base">
               {error
                 ? 'Không thể hiển thị danh sách hồ sơ'
                 : registrations.length === 0
@@ -379,7 +397,7 @@ export default function RegistrationReviewListPage() {
                   : 'Không tìm thấy hồ sơ phù hợp'}
             </p>
 
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
               {error
                 ? 'Vui lòng kiểm tra quyền truy cập hoặc thử tải lại.'
                 : 'Thử thay đổi từ khóa tìm kiếm hoặc trạng thái lọc.'}
@@ -388,7 +406,7 @@ export default function RegistrationReviewListPage() {
         ) : (
           <>
             {/* Giao diện máy tính */}
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
@@ -413,7 +431,7 @@ export default function RegistrationReviewListPage() {
                         key={registration.id}
                         className="hover:bg-gray-50"
                       >
-                        <td className="px-5 py-4 font-semibold text-blue-700">
+                        <td className="whitespace-nowrap px-5 py-4 font-semibold text-blue-700">
                           {registration.registrationCode}
                         </td>
 
@@ -430,17 +448,17 @@ export default function RegistrationReviewListPage() {
                           {registration.registrantName}
                         </td>
 
-                        <td className="px-5 py-4 text-gray-700">
+                        <td className="whitespace-nowrap px-5 py-4 text-gray-700">
                           {formatDate(registration.visitDate)}
                         </td>
 
-                        <td className="px-5 py-4 text-gray-700">
+                        <td className="whitespace-nowrap px-5 py-4 text-gray-700">
                           {formatTime(registration.expectedArrivalTime)}
                           {' - '}
                           {formatTime(registration.expectedDepartureTime)}
                         </td>
 
-                        <td className="px-5 py-4">
+                        <td className="whitespace-nowrap px-5 py-4">
                           <span
                             className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
                           >
@@ -448,7 +466,7 @@ export default function RegistrationReviewListPage() {
                           </span>
                         </td>
 
-                        <td className="px-5 py-4 text-right">
+                        <td className="whitespace-nowrap px-5 py-4 text-right">
                           <Link
                             to={`/registrations/review/${registration.id}`}
                             className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-2 font-medium text-blue-700 hover:bg-blue-100"
@@ -464,8 +482,8 @@ export default function RegistrationReviewListPage() {
               </table>
             </div>
 
-            {/* Giao diện điện thoại */}
-            <div className="divide-y divide-gray-100 md:hidden">
+            {/* Giao diện điện thoại & máy tính bảng */}
+            <div className="divide-y divide-gray-100 lg:hidden">
               {filteredRegistrations.map((registration) => {
                 const status = getStatus(registration.status)
 
@@ -473,44 +491,60 @@ export default function RegistrationReviewListPage() {
                   <Link
                     key={registration.id}
                     to={`/registrations/review/${registration.id}`}
-                    className="block space-y-3 p-4 hover:bg-gray-50"
+                    className="block space-y-2.5 p-3.5 transition hover:bg-gray-50 active:bg-gray-100 sm:space-y-3 sm:p-4"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-semibold text-blue-700">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="min-w-0">
+                        <p className="break-all text-xs font-semibold text-blue-700 sm:text-sm">
                           {registration.registrationCode}
                         </p>
-                        <p className="mt-1 font-medium text-gray-900">
+                        <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
                           {registration.soldierName}
                         </p>
+                        {registration.soldierRank && (
+                          <p className="text-xs text-gray-500">
+                            {registration.soldierRank}
+                          </p>
+                        )}
                       </div>
 
                       <span
-                        className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:text-xs ${status.className}`}
                       >
                         {status.label}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-sm text-gray-600">
-                      <User size={16} />
-                      {registration.registrantName}
+                    <div className="flex items-center gap-2 text-xs text-gray-600 sm:text-sm">
+                      <User size={15} className="shrink-0 text-gray-400" />
+                      <span className="truncate">
+                        {registration.registrantName}
+                      </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-sm text-gray-500">
-                      <span>{formatDate(registration.visitDate)}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 sm:text-sm">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CalendarDays
+                          size={14}
+                          className="shrink-0 text-gray-400"
+                        />
+                        {formatDate(registration.visitDate)}
+                      </span>
 
-                      <span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock size={14} className="shrink-0 text-gray-400" />
                         {formatTime(registration.expectedArrivalTime)}
                         {' - '}
                         {formatTime(registration.expectedDepartureTime)}
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-end gap-1 text-sm font-medium text-blue-700">
-                      {isApprovalQueue
-                        ? 'Xem và phê duyệt hồ sơ'
-                        : 'Xem và xử lý hồ sơ'}
+                    <div className="flex items-center justify-end gap-1 pt-0.5 text-xs font-medium text-blue-700 sm:text-sm">
+                      <span>
+                        {isApprovalQueue
+                          ? 'Xem và phê duyệt hồ sơ'
+                          : 'Xem và xử lý hồ sơ'}
+                      </span>
                       <ChevronRight size={16} />
                     </div>
                   </Link>

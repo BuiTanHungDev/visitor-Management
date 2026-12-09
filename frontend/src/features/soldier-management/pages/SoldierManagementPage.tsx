@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import { useAuth } from '../../auth/context/AuthContext'
@@ -70,7 +69,7 @@ function buildUnitOptions(units: SoldierManagementUnit[]): UnitOption[] {
 
       options.push({
         unitId: unit.unitId,
-        label: `${'　'.repeat(level)}${unit.unitName}${unit.unitCode ? ` (${unit.unitCode})` : ''}`,
+        label: `${' '.repeat(level)}${unit.unitName}${unit.unitCode ? ` (${unit.unitCode})` : ''}`,
       })
 
       visit(unit.unitId, level + 1)
@@ -153,6 +152,7 @@ export default function SoldierManagementPage() {
     () => buildUnitOptions(units),
     [units],
   )
+
   // Tạo danh sách các cấp đơn vị dựa trên quan hệ cha - con thực tế.
   const unitLevels = useMemo(() => {
     const levels: {
@@ -204,6 +204,7 @@ export default function SoldierManagementPage() {
       return next
     })
   }
+
   // Tải cây đơn vị.
   useEffect(() => {
     let cancelled = false
@@ -509,14 +510,16 @@ export default function SoldierManagementPage() {
     setPage(nextPage)
   }
 
+  const isModalOpen = creatingSoldier || Boolean(editingSoldier)
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+    <div className="space-y-4 sm:space-y-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
             Quản lý quân nhân
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-xs text-gray-500 sm:text-sm">
             Tra cứu, quản lý và cập nhật thông tin quân nhân thuộc Trung đoàn 95.
           </p>
         </div>
@@ -525,7 +528,7 @@ export default function SoldierManagementPage() {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700"
+            className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 sm:w-auto"
           >
             + Thêm quân nhân
           </button>
@@ -533,12 +536,12 @@ export default function SoldierManagementPage() {
       </div>
 
       {successMessage && (
-        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-          {successMessage}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3.5 py-3 text-xs text-green-700 sm:px-4 sm:text-sm">
+          <span className="break-words">{successMessage}</span>
           <button
             type="button"
             onClick={() => setSuccessMessage('')}
-            className="ml-3 font-medium underline"
+            className="shrink-0 font-medium underline"
           >
             Đóng
           </button>
@@ -546,22 +549,22 @@ export default function SoldierManagementPage() {
       )}
 
       {canImportSoldiers && (
-        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-4">
           <div>
-            <h2 className="font-semibold text-gray-900">
+            <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
               Nhập danh sách quân nhân từ Excel
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-xs text-gray-500 sm:text-sm">
               Chọn file .xlsx để kiểm tra dữ liệu trước. Hệ thống chỉ ghi dữ liệu
               sau khi bạn xác nhận nhập.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[260px] flex-1">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="min-w-0 flex-1">
               <label
                 htmlFor="soldier-excel-file"
-                className="mb-1 block text-sm font-medium text-gray-700"
+                className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm"
               >
                 File Excel (.xlsx)
               </label>
@@ -574,7 +577,7 @@ export default function SoldierManagementPage() {
                 onChange={(event) =>
                   handleExcelFileChange(event.target.files?.[0] ?? null)
                 }
-                className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50"
+                className="block w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 file:mr-2.5 file:rounded-md file:border-0 file:bg-blue-50 file:px-2.5 file:py-1.5 file:text-xs file:font-medium file:text-blue-700 hover:file:bg-blue-100 disabled:opacity-50 sm:text-sm sm:file:mr-3 sm:file:px-3 sm:file:text-sm"
               />
             </div>
 
@@ -582,49 +585,84 @@ export default function SoldierManagementPage() {
               type="button"
               onClick={handlePreviewExcel}
               disabled={!selectedExcelFile || previewingExcel || confirmingExcel}
-              className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               {previewingExcel ? 'Đang kiểm tra...' : 'Xem trước dữ liệu'}
             </button>
           </div>
 
           {excelError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+            <div className="break-words rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:text-sm">
               {excelError}
             </div>
           )}
 
           {excelPreview && (
             <div className="space-y-4 border-t border-gray-100 pt-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg bg-gray-50 p-3">
-                  <p className="text-xs text-gray-500">Tổng số dòng dữ liệu</p>
-                  <p className="mt-1 text-xl font-semibold text-gray-900">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="rounded-lg bg-gray-50 p-2.5 sm:p-3">
+                  <p className="text-[11px] text-gray-500 sm:text-xs">
+                    Tổng số dòng
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-gray-900 sm:text-xl">
                     {excelPreview.totalRows}
                   </p>
                 </div>
-                <div className="rounded-lg bg-green-50 p-3">
-                  <p className="text-xs text-green-700">Dòng hợp lệ</p>
-                  <p className="mt-1 text-xl font-semibold text-green-800">
+                <div className="rounded-lg bg-green-50 p-2.5 sm:p-3">
+                  <p className="text-[11px] text-green-700 sm:text-xs">
+                    Dòng hợp lệ
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-green-800 sm:text-xl">
                     {excelPreview.validCount}
                   </p>
                 </div>
-                <div className="rounded-lg bg-red-50 p-3">
-                  <p className="text-xs text-red-700">Dòng lỗi</p>
-                  <p className="mt-1 text-xl font-semibold text-red-800">
+                <div className="rounded-lg bg-red-50 p-2.5 sm:p-3">
+                  <p className="text-[11px] text-red-700 sm:text-xs">
+                    Dòng lỗi
+                  </p>
+                  <p className="mt-1 text-lg font-semibold text-red-800 sm:text-xl">
                     {excelPreview.failedCount}
                   </p>
                 </div>
               </div>
 
-
               {excelPreview.validRows.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-gray-800">
+                  <h3 className="text-xs font-semibold text-gray-800 sm:text-sm">
                     Danh sách quân nhân hợp lệ
                   </h3>
 
-                  <div className="max-h-80 overflow-auto rounded-lg border border-gray-200">
+                  {/* Mobile cards */}
+                  <div className="max-h-80 space-y-2 overflow-y-auto md:hidden">
+                    {excelPreview.validRows.map((row) => (
+                      <div
+                        key={`mobile-${row.rowNumber}-${row.fullName}-${row.unitPath}`}
+                        className="rounded-lg border border-gray-200 bg-gray-50/70 p-3 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="break-words font-semibold text-gray-900">
+                            {row.fullName}
+                          </p>
+                          <span className="shrink-0 rounded bg-gray-200 px-1.5 py-0.5 text-[11px] font-medium text-gray-700">
+                            Dòng {row.rowNumber}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 space-y-1 break-words text-gray-600">
+                          <p>
+                            Cấp bậc: {row.rankName || '—'} · Chức vụ:{' '}
+                            {row.positionTitle || '—'}
+                          </p>
+                          <p>Đơn vị: {row.unitName}</p>
+                          <p className="text-gray-500">
+                            Mã đường dẫn: {row.unitPath}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop table */}
+                  <div className="hidden max-h-80 overflow-auto rounded-lg border border-gray-200 md:block">
                     <table className="w-full min-w-[900px] text-left text-sm">
                       <thead className="sticky top-0 bg-gray-50 text-xs text-gray-500">
                         <tr>
@@ -658,9 +696,7 @@ export default function SoldierManagementPage() {
                               {row.positionTitle || '—'}
                             </td>
 
-                            <td className="px-3 py-2">
-                              {row.unitName}
-                            </td>
+                            <td className="px-3 py-2">{row.unitName}</td>
 
                             <td className="px-3 py-2 text-gray-600">
                               {row.unitPath}
@@ -673,13 +709,36 @@ export default function SoldierManagementPage() {
                 </div>
               )}
 
-
               {excelPreview.errors.length > 0 && (
                 <div className="space-y-2">
-                  <h3 className="text-sm font-semibold text-red-700">
+                  <h3 className="text-xs font-semibold text-red-700 sm:text-sm">
                     Các dòng dữ liệu cần kiểm tra
                   </h3>
-                  <div className="max-h-64 overflow-auto rounded-lg border border-red-100">
+
+                  {/* Mobile error cards */}
+                  <div className="max-h-64 space-y-2 overflow-y-auto md:hidden">
+                    {excelPreview.errors.map((row, index) => (
+                      <div
+                        key={`mobile-err-${row.rowNumber}-${index}`}
+                        className="rounded-lg border border-red-100 bg-red-50/70 p-3 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="break-words font-semibold text-gray-900">
+                            {row.fullName || '—'}
+                          </p>
+                          <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 text-[11px] font-medium text-red-700">
+                            Dòng {row.rowNumber}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 break-words text-red-700">
+                          {row.reason}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop error table */}
+                  <div className="hidden max-h-64 overflow-auto rounded-lg border border-red-100 md:block">
                     <table className="w-full min-w-[560px] text-left text-sm">
                       <thead className="sticky top-0 bg-red-50 text-xs text-red-700">
                         <tr>
@@ -704,7 +763,7 @@ export default function SoldierManagementPage() {
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+              <div className="flex flex-col justify-between gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center">
                 <p className="text-xs text-gray-500">
                   Chỉ các dòng hợp lệ mới được gửi để nhập. Các dòng lỗi sẽ
                   không được ghi vào hệ thống.
@@ -717,7 +776,7 @@ export default function SoldierManagementPage() {
                     confirmingExcel ||
                     previewingExcel
                   }
-                  className="rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center rounded-lg bg-green-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {confirmingExcel
                     ? 'Đang nhập dữ liệu...'
@@ -728,7 +787,7 @@ export default function SoldierManagementPage() {
           )}
 
           {excelImportResult && (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
+            <div className="break-words rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs sm:text-sm">
               <p className="font-medium text-gray-900">
                 Kết quả nhập: {excelImportResult.successCount} thành công /
                 {excelImportResult.totalRows} dòng;{' '}
@@ -751,65 +810,76 @@ export default function SoldierManagementPage() {
 
       <form
         onSubmit={handleSearch}
-        className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm"
+        className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-4"
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
+            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
               Họ và tên
             </label>
             <input
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Nhập tên quân nhân..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
+            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
               Cấp bậc
             </label>
             <input
               value={rankName}
               onChange={(event) => setRankName(event.target.value)}
               placeholder="Ví dụ: Thiếu úy..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
+            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
               Chức vụ
             </label>
             <input
               value={positionTitle}
               onChange={(event) => setPositionTitle(event.target.value)}
               placeholder="Nhập chức vụ..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+              className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
             />
           </div>
 
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
+              Trạng thái
+            </label>
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+              className="min-h-[40px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+            >
+              <option value="">Tất cả trạng thái</option>
+              <option value="ACTIVE">Đang phục vụ</option>
+              <option value="INACTIVE">Không hoạt động</option>
+            </select>
+          </div>
 
-          <div className="space-y-3">
+          <div className="space-y-3 sm:col-span-2 xl:col-span-4">
             <div>
-              <h3 className="mb-2 text-sm font-medium text-gray-700">
+              <h3 className="mb-2 text-xs font-medium text-gray-700 sm:text-sm">
                 Lọc theo đơn vị
               </h3>
 
-              <div className="flex flex-wrap items-end gap-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {unitLevels.map((level, index) => (
-                  <div
-                    key={index}
-                    className="min-w-[220px] flex-1"
-                  >
+                  <div key={index} className="min-w-0">
                     <select
                       value={unitPathIds[index] ?? ''}
                       onChange={(event) =>
                         handleUnitLevelChange(index, event.target.value)
                       }
                       aria-label={`Cấp đơn vị ${index + 1}`}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="min-h-[40px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                     >
                       <option value="">
                         {index === 0 ? 'Tất cả đơn vị' : 'Tất cả'}
@@ -833,7 +903,7 @@ export default function SoldierManagementPage() {
                   Đường dẫn đơn vị đang chọn
                 </p>
 
-                <p className="mt-1 text-sm text-blue-900">
+                <p className="mt-1 break-words text-xs text-blue-900 sm:text-sm">
                   {unitPathIds
                     .map((id) => units.find((unit) => unit.unitId === id))
                     .filter(
@@ -849,36 +919,20 @@ export default function SoldierManagementPage() {
               <p className="mt-1 text-xs text-red-600">{unitError}</p>
             )}
           </div>
-
-
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              Trạng thái
-            </label>
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-              className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-            >
-              <option value="">Tất cả trạng thái</option>
-              <option value="ACTIVE">Đang phục vụ</option>
-              <option value="INACTIVE">Không hoạt động</option>
-            </select>
-          </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={handleReset}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 sm:w-auto"
           >
             Xóa bộ lọc
           </button>
 
           <button
             type="submit"
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 sm:w-auto"
           >
             Tìm kiếm
           </button>
@@ -886,23 +940,83 @@ export default function SoldierManagementPage() {
       </form>
 
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-4 py-3">
-          <h2 className="font-semibold text-gray-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 px-3.5 py-3 sm:px-4">
+          <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
             Danh sách quân nhân
           </h2>
 
-          <span className="text-sm text-gray-500">
+          <span className="text-xs text-gray-500 sm:text-sm">
             Tổng số: {pageData.totalElements} quân nhân
           </span>
         </div>
 
         {error && (
-          <div className="m-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="m-3.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:m-4 sm:px-4 sm:text-sm">
             {error}
           </div>
         )}
 
-        <div className="overflow-x-auto">
+        {/* Mobile cards */}
+        <div className="divide-y divide-gray-100 md:hidden">
+          {loading ? (
+            <p className="px-4 py-10 text-center text-xs text-gray-500">
+              Đang tải danh sách quân nhân...
+            </p>
+          ) : soldiers.length === 0 ? (
+            <p className="px-4 py-10 text-center text-xs text-gray-500">
+              Không tìm thấy quân nhân phù hợp.
+            </p>
+          ) : (
+            soldiers.map((soldier, index) => (
+              <div key={soldier.soldierId} className="space-y-2.5 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-medium text-gray-400">
+                      #{page * PAGE_SIZE + index + 1}
+                    </span>
+                    <h3 className="break-words text-sm font-semibold text-gray-900">
+                      {soldier.fullName}
+                    </h3>
+                  </div>
+
+                  {soldier.serviceNumber && (
+                    <span className="shrink-0 rounded bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-700">
+                      {soldier.serviceNumber}
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-1 break-words text-xs text-gray-600">
+                  <p>
+                    <span className="text-gray-400">Cấp bậc:</span>{' '}
+                    {soldier.rankName || '—'} ·{' '}
+                    <span className="text-gray-400">Chức vụ:</span>{' '}
+                    {soldier.positionTitle || '—'}
+                  </p>
+                  <p>
+                    <span className="text-gray-400">Đơn vị:</span>{' '}
+                    {soldier.unitPath || soldier.unitName || '—'}
+                  </p>
+                </div>
+
+                {canUpdateSoldier && (
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(soldier)}
+                      className="inline-flex min-h-[38px] w-full items-center justify-center rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50"
+                    >
+                      Chỉnh sửa
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[1000px] text-left text-sm">
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
@@ -977,76 +1091,97 @@ export default function SoldierManagementPage() {
           </table>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-3">
-          <span className="text-sm text-gray-500">
-            Trang {pageData.totalPages === 0 ? 0 : page + 1}
-            {' / '}
-            {pageData.totalPages}
-          </span>
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-gray-200 px-3.5 py-3 sm:flex-row sm:px-4">
+          <p className="text-xs text-gray-500 sm:text-sm">
+            Trang{' '}
+            <span className="font-medium text-gray-800">
+              {pageData.totalPages > 0 ? page + 1 : 0}
+            </span>{' '}
+            /{' '}
+            <span className="font-medium text-gray-800">
+              {pageData.totalPages}
+            </span>
+          </p>
 
-          <div className="flex gap-2">
+          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
             <button
               type="button"
-              disabled={page === 0 || loading}
               onClick={() => goToPage(page - 1)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={page <= 0 || loading}
+              className="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg border border-gray-300 px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial sm:text-sm"
             >
-              Trước
+              Trang trước
             </button>
 
             <button
               type="button"
-              disabled={page + 1 >= pageData.totalPages || loading}
               onClick={() => goToPage(page + 1)}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={
+                page + 1 >= pageData.totalPages ||
+                pageData.totalPages === 0 ||
+                loading
+              }
+              className="inline-flex min-h-[38px] flex-1 items-center justify-center rounded-lg border border-gray-300 px-3.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial sm:text-sm"
             >
-              Tiếp
+              Trang sau
             </button>
           </div>
         </div>
       </div>
 
-      {/* Biểu mẫu thêm quân nhân */}
-      {creatingSoldier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="w-full max-w-xl rounded-xl bg-white shadow-xl">
-            <div className="border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Thêm quân nhân mới
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+          <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-4 shadow-xl sm:p-6">
+            <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+              <h2 className="text-base font-bold text-gray-900 sm:text-lg">
+                {creatingSoldier
+                  ? 'Thêm quân nhân mới'
+                  : 'Cập nhật thông tin quân nhân'}
               </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Nhập thông tin quân nhân và lựa chọn đơn vị công tác.
-              </p>
+
+              <button
+                type="button"
+                onClick={creatingSoldier ? handleCloseCreate : handleCloseEdit}
+                disabled={saving}
+                className="rounded-lg px-2 py-1 text-sm text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+              >
+                ✕
+              </button>
             </div>
 
-            <form onSubmit={handleCreate}>
-              <div className="space-y-4 px-6 py-5">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Họ và tên <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    required
-                    maxLength={150}
-                    autoFocus
-                    value={formData.fullName}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        fullName: event.target.value,
-                      }))
-                    }
-                    placeholder="Nhập họ và tên quân nhân..."
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  />
+            <form
+              onSubmit={creatingSoldier ? handleCreate : handleSave}
+              className="mt-4 space-y-3.5 sm:space-y-4"
+            >
+              {saveError && (
+                <div className="break-words rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:text-sm">
+                  {saveError}
                 </div>
+              )}
 
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
+                  Họ và tên <span className="text-red-500">*</span>
+                </label>
+                <input
+                  value={formData.fullName}
+                  onChange={(event) =>
+                    setFormData((current) => ({
+                      ...current,
+                      fullName: event.target.value,
+                    }))
+                  }
+                  placeholder="Nhập họ và tên quân nhân..."
+                  className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                  <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Cấp bậc
                   </label>
                   <input
-                    maxLength={100}
                     value={formData.rankName}
                     onChange={(event) =>
                       setFormData((current) => ({
@@ -1054,17 +1189,16 @@ export default function SoldierManagementPage() {
                         rankName: event.target.value,
                       }))
                     }
-                    placeholder="Ví dụ: Thiếu úy, Trung sĩ..."
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                    placeholder="Ví dụ: Trung úy..."
+                    className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
+                  <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
                     Chức vụ
                   </label>
                   <input
-                    maxLength={150}
                     value={formData.positionTitle}
                     onChange={(event) =>
                       setFormData((current) => ({
@@ -1073,176 +1207,42 @@ export default function SoldierManagementPage() {
                       }))
                     }
                     placeholder="Nhập chức vụ..."
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                    className="min-h-[40px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                   />
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Đơn vị <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    required
-                    value={formData.unitId}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        unitId: event.target.value,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option value="">Chọn đơn vị</option>
-                    {unitOptions.map((unit) => (
-                      <option key={unit.unitId} value={unit.unitId}>
-                        {unit.label}
-                      </option>
-                    ))}
-                  </select>
-                  {unitError && (
-                    <p className="mt-1 text-xs text-red-600">{unitError}</p>
-                  )}
-                </div>
-
-                {saveError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                    {saveError}
-                  </div>
-                )}
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm">
+                  Đơn vị <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={formData.unitId}
+                  onChange={(event) =>
+                    setFormData((current) => ({
+                      ...current,
+                      unitId: event.target.value,
+                    }))
+                  }
+                  className="min-h-[40px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
+                >
+                  <option value="">-- Chọn đơn vị --</option>
+                  {unitOptions.map((option) => (
+                    <option key={option.unitId} value={option.unitId}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
+                  onClick={
+                    creatingSoldier ? handleCloseCreate : handleCloseEdit
+                  }
                   disabled={saving}
-                  onClick={handleCloseCreate}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-                >
-                  Hủy
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={saving || units.length === 0}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {saving ? 'Đang lưu...' : 'Thêm quân nhân'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Biểu mẫu chỉnh sửa quân nhân */}
-      {editingSoldier && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/40 p-4">
-          <div className="w-full max-w-xl rounded-xl bg-white shadow-xl">
-            <div className="border-b border-gray-200 px-6 py-4">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Chỉnh sửa thông tin quân nhân
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                Cập nhật thông tin và đơn vị công tác.
-              </p>
-            </div>
-
-            <form onSubmit={handleSave}>
-              <div className="space-y-4 px-6 py-5">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Họ và tên <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    required
-                    maxLength={150}
-                    value={formData.fullName}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        fullName: event.target.value,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Cấp bậc
-                  </label>
-                  <input
-                    maxLength={100}
-                    value={formData.rankName}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        rankName: event.target.value,
-                      }))
-                    }
-                    placeholder="Nhập cấp bậc..."
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Chức vụ
-                  </label>
-                  <input
-                    maxLength={150}
-                    value={formData.positionTitle}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        positionTitle: event.target.value,
-                      }))
-                    }
-                    placeholder="Nhập chức vụ..."
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Đơn vị <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    required
-                    value={formData.unitId}
-                    onChange={(event) =>
-                      setFormData((current) => ({
-                        ...current,
-                        unitId: event.target.value,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option value="">Chọn đơn vị</option>
-                    {unitOptions.map((unit) => (
-                      <option key={unit.unitId} value={unit.unitId}>
-                        {unit.label}
-                      </option>
-                    ))}
-                  </select>
-                  {unitError && (
-                    <p className="mt-1 text-xs text-red-600">{unitError}</p>
-                  )}
-                </div>
-
-                {saveError && (
-                  <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-                    {saveError}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={handleCloseEdit}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:w-auto"
                 >
                   Hủy
                 </button>
@@ -1250,9 +1250,13 @@ export default function SoldierManagementPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
                 >
-                  {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                  {saving
+                    ? 'Đang lưu...'
+                    : creatingSoldier
+                      ? 'Thêm quân nhân'
+                      : 'Lưu thay đổi'}
                 </button>
               </div>
             </form>

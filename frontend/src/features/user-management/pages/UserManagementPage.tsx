@@ -1,4 +1,3 @@
-
 import {
     useCallback,
     useEffect,
@@ -141,9 +140,6 @@ function UserManagementPage() {
     const [selectedUser, setSelectedUser] =
         useState<UserResponse | null>(null)
 
-    /**
-     * Tải danh sách tài khoản theo tab hiện tại.
-     */
     const loadUsers = useCallback(async () => {
         setLoading(true)
         setError('')
@@ -166,22 +162,10 @@ function UserManagementPage() {
         }
     }, [page, activeTab])
 
-    /**
-     * TỰ ĐỘNG TẢI DỮ LIỆU
-     *
-     * Đây là phần trước đó còn thiếu khiến trang chỉ hiển thị
-     * vòng xoay mà không gửi request đến backend.
-     *
-     * Khi mở trang, chuyển tab hoặc chuyển trang,
-     * loadUsers sẽ tự động được gọi.
-     */
     useEffect(() => {
         void loadUsers()
     }, [loadUsers])
 
-    /**
-     * Tìm kiếm trên danh sách đã tải về.
-     */
     const filteredUsers = useMemo(() => {
         const normalizedKeyword = keyword.trim().toLowerCase()
 
@@ -204,9 +188,6 @@ function UserManagementPage() {
         })
     }, [users, keyword])
 
-    /**
-     * Cập nhật dữ liệu biểu mẫu.
-     */
     const updateForm = (
         field: keyof CreateUserRequest,
         value: string,
@@ -215,15 +196,12 @@ function UserManagementPage() {
             ...current,
             [field]:
                 value.trim() === '' &&
-                    (field === 'email' || field === 'phone')
+                (field === 'email' || field === 'phone')
                     ? null
                     : value,
         }))
     }
 
-    /**
-     * Đóng modal tạo tài khoản.
-     */
     const closeCreateModal = () => {
         if (creating) return
 
@@ -234,9 +212,6 @@ function UserManagementPage() {
         setShowPassword(false)
     }
 
-    /**
-     * Tạo tài khoản nhân viên.
-     */
     const handleCreateUser = async (
         event: FormEvent<HTMLFormElement>,
     ) => {
@@ -284,14 +259,11 @@ function UserManagementPage() {
                 'Tạo tài khoản nhân viên thành công.',
             )
 
-            // Chuyển sang tab cán bộ đơn vị.
             setKeyword('')
 
             if (activeTab === 'STAFF' && page === 0) {
-                // Đang ở đúng tab và trang đầu: tải lại ngay.
                 await loadUsers()
             } else {
-                // Trường hợp khác: useEffect tự tải lại sau khi đổi state.
                 setActiveTab('STAFF')
                 setPage(0)
             }
@@ -302,9 +274,6 @@ function UserManagementPage() {
         }
     }
 
-    /**
-     * Chuyển tab tài khoản.
-     */
     const handleChangeTab = (tab: AccountTab) => {
         if (tab === activeTab) return
 
@@ -314,18 +283,12 @@ function UserManagementPage() {
         setError('')
     }
 
-    /**
-     * Chuyển trang trước.
-     */
     const handlePreviousPage = () => {
         if (page > 0) {
             setPage((current) => current - 1)
         }
     }
 
-    /**
-     * Chuyển trang sau.
-     */
     const handleNextPage = () => {
         if (pageData && page < pageData.totalPages - 1) {
             setPage((current) => current + 1)
@@ -334,27 +297,26 @@ function UserManagementPage() {
 
     return (
         <>
-            <div className="space-y-6">
-
+            <div className="space-y-4 sm:space-y-6">
                 {/* Tiêu đề và thao tác */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                    <div className="flex items-start gap-2.5 sm:items-center">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                             <Users size={21} />
                         </div>
 
-                        <div>
-                            <h1 className="text-xl font-bold text-slate-900">
+                        <div className="min-w-0">
+                            <h1 className="text-lg font-bold text-slate-900 sm:text-xl">
                                 Quản lý tài khoản
                             </h1>
 
-                            <p className="mt-0.5 text-sm text-slate-500">
+                            <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
                                 Quản lý tài khoản và phân công nhiệm vụ nhân viên
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                         <button
                             type="button"
                             onClick={() => {
@@ -362,89 +324,96 @@ function UserManagementPage() {
                                 setSuccessMessage('')
                                 setShowCreateModal(true)
                             }}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700 sm:px-4"
                         >
                             <Plus size={17} />
-                            Tạo tài khoản
+                            <span>Tạo tài khoản</span>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => void loadUsers()}
                             disabled={loading}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                            className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:px-4"
                         >
                             <RefreshCw
                                 size={16}
                                 className={loading ? 'animate-spin' : ''}
                             />
-                            Làm mới
+                            <span>Làm mới</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Thông báo thành công */}
                 {successMessage && (
-                    <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
-                        {successMessage}
+                    <div className="flex items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 px-3.5 py-3 text-xs text-green-700 sm:px-4 sm:text-sm">
+                        <span className="break-words">{successMessage}</span>
+                        <button
+                            type="button"
+                            onClick={() => setSuccessMessage('')}
+                            className="shrink-0 font-medium underline"
+                        >
+                            Đóng
+                        </button>
                     </div>
                 )}
 
                 {/* Thống kê */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-slate-500">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-xs text-slate-500 sm:text-sm">
                                     Tổng số trong nhóm
                                 </p>
 
-                                <p className="mt-2 text-2xl font-bold text-slate-900">
+                                <p className="mt-1.5 text-xl font-bold text-slate-900 sm:mt-2 sm:text-2xl">
                                     {pageData?.totalElements ?? '—'}
                                 </p>
                             </div>
 
-                            <div className="rounded-lg bg-blue-50 p-3 text-blue-700">
+                            <div className="hidden rounded-lg bg-blue-50 p-3 text-blue-700 sm:block">
                                 <Users size={22} />
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-slate-500">
+                    <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-xs text-slate-500 sm:text-sm">
                                     Đang hiển thị
                                 </p>
 
-                                <p className="mt-2 text-2xl font-bold text-slate-900">
+                                <p className="mt-1.5 text-xl font-bold text-slate-900 sm:mt-2 sm:text-2xl">
                                     {users.length}
                                 </p>
                             </div>
 
-                            <div className="rounded-lg bg-green-50 p-3 text-green-700">
+                            <div className="hidden rounded-lg bg-green-50 p-3 text-green-700 sm:block">
                                 <UserRound size={22} />
                             </div>
                         </div>
                     </div>
 
-                    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="text-sm text-slate-500">
+                    <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm sm:col-span-1 sm:p-5">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <p className="text-xs text-slate-500 sm:text-sm">
                                     Trang hiện tại
                                 </p>
 
-                                <p className="mt-2 text-2xl font-bold text-slate-900">
+                                <p className="mt-1.5 text-xl font-bold text-slate-900 sm:mt-2 sm:text-2xl">
                                     {pageData ? pageData.number + 1 : '—'}
 
-                                    <span className="ml-1 text-base font-medium text-slate-400">
+                                    <span className="ml-1 text-sm font-medium text-slate-400 sm:text-base">
                                         / {pageData?.totalPages ?? '—'}
                                     </span>
                                 </p>
                             </div>
 
-                            <div className="rounded-lg bg-violet-50 p-3 text-violet-700">
+                            <div className="hidden rounded-lg bg-violet-50 p-3 text-violet-700 sm:block">
                                 <CalendarDays size={22} />
                             </div>
                         </div>
@@ -452,39 +421,40 @@ function UserManagementPage() {
                 </div>
 
                 {/* Hai nhóm tài khoản */}
-                <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+                <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:flex sm:flex-wrap">
                     <button
                         type="button"
                         onClick={() => handleChangeTab('RELATIVE')}
-                        className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'RELATIVE'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-600 hover:bg-slate-100'
-                            }`}
+                        className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
+                            activeTab === 'RELATIVE'
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-slate-100'
+                        }`}
                     >
-                        <Users size={17} />
-                        Thân nhân
+                        <Users size={17} className="shrink-0" />
+                        <span>Thân nhân</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => handleChangeTab('STAFF')}
-                        className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${activeTab === 'STAFF'
-                            ? 'bg-blue-600 text-white shadow-sm'
-                            : 'text-slate-600 hover:bg-slate-100'
-                            }`}
+                        className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition sm:px-4 sm:py-2.5 sm:text-sm ${
+                            activeTab === 'STAFF'
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'text-slate-600 hover:bg-slate-100'
+                        }`}
                     >
-                        <UserRound size={17} />
-                        Cán bộ đơn vị
+                        <UserRound size={17} className="shrink-0" />
+                        <span>Cán bộ đơn vị</span>
                     </button>
                 </div>
 
                 {/* Danh sách tài khoản */}
                 <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-
                     {/* Tiêu đề danh sách và tìm kiếm */}
-                    <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h2 className="font-semibold text-slate-900">
+                    <div className="flex flex-col gap-3 border-b border-slate-100 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+                        <div className="min-w-0">
+                            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
                                 {activeTab === 'RELATIVE'
                                     ? 'Danh sách thân nhân quân nhân'
                                     : 'Danh sách cán bộ đơn vị'}
@@ -510,40 +480,40 @@ function UserManagementPage() {
                                     setKeyword(event.target.value)
                                 }
                                 placeholder="Tìm tên, tài khoản, email..."
-                                className="w-full rounded-lg border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                className="min-h-[40px] w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
                             />
                         </div>
                     </div>
 
                     {/* Thông báo lỗi */}
                     {error && (
-                        <div className="m-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        <div className="m-3.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:m-4 sm:px-4 sm:text-sm">
                             {error}
                         </div>
                     )}
 
                     {/* Đang tải */}
                     {loading ? (
-                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-slate-500">
+                        <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-slate-500">
                             <RefreshCw
                                 size={24}
                                 className="animate-spin"
                             />
 
-                            <p className="text-sm">
+                            <p className="text-xs sm:text-sm">
                                 Đang tải danh sách tài khoản...
                             </p>
                         </div>
                     ) : error ? (
                         <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-center">
-                            <p className="font-medium text-red-700">
+                            <p className="text-sm font-medium text-red-700">
                                 Không thể tải danh sách tài khoản
                             </p>
 
                             <button
                                 type="button"
                                 onClick={() => void loadUsers()}
-                                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                                className="min-h-[40px] rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
                             >
                                 Thử tải lại
                             </button>
@@ -554,13 +524,13 @@ function UserManagementPage() {
                                 <Users size={28} />
                             </div>
 
-                            <p className="font-medium text-slate-700">
+                            <p className="text-sm font-medium text-slate-700">
                                 {keyword
                                     ? 'Không tìm thấy tài khoản phù hợp'
                                     : 'Chưa có tài khoản nào'}
                             </p>
 
-                            <p className="text-sm text-slate-500">
+                            <p className="text-xs text-slate-500 sm:text-sm">
                                 {keyword
                                     ? 'Thử tìm kiếm bằng từ khóa khác.'
                                     : 'Danh sách tài khoản hiện đang trống.'}
@@ -568,8 +538,118 @@ function UserManagementPage() {
                         </div>
                     ) : (
                         <>
-                            {/* Bảng tài khoản */}
-                            <div className="overflow-x-auto">
+                            {/* Mobile / Tablet cards */}
+                            <div className="divide-y divide-slate-100 lg:hidden">
+                                {filteredUsers.map((user) => {
+                                    const isAdmin = (user.roleCodes ?? []).includes('ADMIN')
+                                    const isRelative = (user.roleCodes ?? []).includes('RELATIVE')
+
+                                    return (
+                                        <div
+                                            key={`mobile-${user.id}`}
+                                            className="space-y-3 p-3.5 sm:p-4"
+                                        >
+                                            <div className="flex items-start justify-between gap-2.5">
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                                                        {user.fullName
+                                                            ?.charAt(0)
+                                                            ?.toUpperCase() || 'U'}
+                                                    </div>
+
+                                                    <div className="min-w-0">
+                                                        <p className="break-words text-sm font-semibold text-slate-800">
+                                                            {user.fullName}
+                                                        </p>
+                                                        <p className="truncate text-xs text-slate-500">
+                                                            @{user.username || '—'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <span
+                                                    className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
+                                                >
+                                                    {getStatusLabel(user.status)}
+                                                </span>
+                                            </div>
+
+                                            <div className="space-y-1.5 break-words text-xs text-slate-600">
+                                                <p className="flex items-center gap-2">
+                                                    <Mail
+                                                        size={14}
+                                                        className="shrink-0 text-slate-400"
+                                                    />
+                                                    <span>{user.email || 'Chưa cập nhật'}</span>
+                                                </p>
+
+                                                <p className="flex items-center gap-2">
+                                                    <Phone
+                                                        size={14}
+                                                        className="shrink-0 text-slate-400"
+                                                    />
+                                                    <span>{user.phone || 'Chưa cập nhật'}</span>
+                                                </p>
+                                            </div>
+
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {(user.roleCodes ?? []).length > 0 ? (
+                                                    user.roleCodes.map((roleCode) => (
+                                                        <span
+                                                            key={roleCode}
+                                                            className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                                                                roleCode === 'ADMIN'
+                                                                    ? 'bg-purple-100 text-purple-700'
+                                                                    : roleCode === 'RELATIVE'
+                                                                        ? 'bg-blue-50 text-blue-700'
+                                                                        : 'bg-amber-50 text-amber-700'
+                                                            }`}
+                                                        >
+                                                            {getRoleLabel(roleCode)}
+                                                        </span>
+                                                    ))
+                                                ) : (
+                                                    <span className="text-xs text-slate-400">
+                                                        Chưa được phân quyền
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+                                                <span>
+                                                    Đăng nhập: {formatDate(user.lastLoginAt)}
+                                                </span>
+                                                <span>
+                                                    Tạo: {formatDate(user.createdAt)}
+                                                </span>
+                                            </div>
+
+                                            <div className="pt-0.5">
+                                                {isAdmin ? (
+                                                    <span className="text-xs font-semibold text-purple-700">
+                                                        Toàn quyền
+                                                    </span>
+                                                ) : isRelative ? (
+                                                    <span className="text-xs text-slate-400">
+                                                        Không áp dụng phân quyền
+                                                    </span>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedUser(user)}
+                                                        className="inline-flex min-h-[38px] w-full items-center justify-center rounded-lg border border-blue-200 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                                                    >
+                                                        Phân quyền
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+
+                            {/* Desktop table */}
+                            <div className="hidden overflow-x-auto lg:block">
                                 <table className="w-full min-w-[1050px] text-left text-sm">
                                     <thead className="bg-slate-50 text-xs uppercase text-slate-500">
                                         <tr>
@@ -658,12 +738,13 @@ function UserManagementPage() {
                                                             user.roleCodes.map((roleCode) => (
                                                                 <span
                                                                     key={roleCode}
-                                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${roleCode === 'ADMIN'
-                                                                        ? 'bg-purple-100 text-purple-700'
-                                                                        : roleCode === 'RELATIVE'
-                                                                            ? 'bg-blue-50 text-blue-700'
-                                                                            : 'bg-amber-50 text-amber-700'
-                                                                        }`}
+                                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                                                                        roleCode === 'ADMIN'
+                                                                            ? 'bg-purple-100 text-purple-700'
+                                                                            : roleCode === 'RELATIVE'
+                                                                                ? 'bg-blue-50 text-blue-700'
+                                                                                : 'bg-amber-50 text-amber-700'
+                                                                    }`}
                                                                     title={roleCode}
                                                                 >
                                                                     {getRoleLabel(roleCode)}
@@ -696,7 +777,7 @@ function UserManagementPage() {
                                                     {formatDate(user.createdAt)}
                                                 </td>
 
-                                                {/* Phân công: ADMIN đã có toàn quyền, không mở chức năng phân quyền */}
+                                                {/* Phân công */}
                                                 <td className="px-5 py-4">
                                                     {(user.roleCodes ?? []).includes('ADMIN') ? (
                                                         <span className="text-xs font-semibold text-purple-700">
@@ -723,28 +804,26 @@ function UserManagementPage() {
                             </div>
 
                             {/* Phân trang */}
-                            <div className="flex flex-col gap-3 border-t border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                                <p className="text-sm text-slate-500">
+                            <div className="flex flex-col gap-3 border-t border-slate-100 px-3.5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+                                <p className="text-center text-xs text-slate-500 sm:text-left sm:text-sm">
                                     Hiển thị {filteredUsers.length} tài khoản trên trang này
                                     {' · '}
                                     Tổng {pageData?.totalElements ?? 0} tài khoản
                                 </p>
 
-                                <div className="flex items-center justify-end gap-2">
+                                <div className="flex items-center justify-between gap-2 sm:justify-end">
                                     <button
                                         type="button"
                                         onClick={handlePreviousPage}
                                         disabled={page === 0 || loading}
-                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-initial sm:text-sm"
                                     >
                                         <ChevronLeft size={16} />
-                                        Trước
+                                        <span>Trước</span>
                                     </button>
 
-                                    <span className="px-2 text-sm text-slate-600">
-                                        {pageData
-                                            ? pageData.number + 1
-                                            : 1}
+                                    <span className="px-2 text-xs text-slate-600 sm:text-sm">
+                                        {pageData ? pageData.number + 1 : 1}
                                         {' / '}
                                         {pageData?.totalPages ?? 1}
                                     </span>
@@ -757,9 +836,9 @@ function UserManagementPage() {
                                             page >= pageData.totalPages - 1 ||
                                             loading
                                         }
-                                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                                        className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-initial sm:text-sm"
                                     >
-                                        Sau
+                                        <span>Sau</span>
                                         <ChevronRight size={16} />
                                     </button>
                                 </div>
@@ -767,214 +846,197 @@ function UserManagementPage() {
                         </>
                     )}
                 </div>
+            </div>
 
-                {/* Modal tạo tài khoản */}
-                {showCreateModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
-                        <div className="my-auto w-full max-w-xl rounded-2xl bg-white shadow-xl">
+            {/* Modal tạo tài khoản */}
+            {showCreateModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+                    <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6">
+                        <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+                            <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+                                Tạo tài khoản cán bộ
+                            </h2>
 
-                            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-                                <div>
-                                    <h2 className="text-lg font-bold text-slate-900">
-                                        Tạo tài khoản nhân viên
-                                    </h2>
+                            <button
+                                type="button"
+                                onClick={closeCreateModal}
+                                disabled={creating}
+                                aria-label="Đóng"
+                                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
 
-                                    <p className="mt-1 text-sm text-slate-500">
-                                        Nhập thông tin để tạo tài khoản mới
-                                    </p>
+                        <form
+                            onSubmit={(event) => void handleCreateUser(event)}
+                            className="mt-4 space-y-3.5 sm:space-y-4"
+                        >
+                            {createError && (
+                                <div className="break-words rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 sm:text-sm">
+                                    {createError}
                                 </div>
+                            )}
 
-                                <button
-                                    type="button"
-                                    onClick={closeCreateModal}
-                                    disabled={creating}
-                                    className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
-                                    aria-label="Đóng"
+                            <div>
+                                <label
+                                    htmlFor="create-fullname"
+                                    className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
                                 >
-                                    <X size={20} />
-                                </button>
+                                    Họ và tên <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    id="create-fullname"
+                                    required
+                                    value={form.fullName}
+                                    onChange={(event) =>
+                                        updateForm('fullName', event.target.value)
+                                    }
+                                    placeholder="Nhập họ và tên..."
+                                    className="min-h-[40px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                />
                             </div>
 
-                            <form
-                                onSubmit={handleCreateUser}
-                                className="space-y-4 p-6"
-                            >
-                                {createError && (
-                                    <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                                        {createError}
-                                    </div>
-                                )}
+                            <div>
+                                <label
+                                    htmlFor="create-username"
+                                    className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
+                                >
+                                    Tên đăng nhập <span className="text-red-500">*</span>
+                                </label>
+                                <input
+                                    id="create-username"
+                                    required
+                                    value={form.username}
+                                    onChange={(event) =>
+                                        updateForm('username', event.target.value)
+                                    }
+                                    placeholder="Nhập tên đăng nhập..."
+                                    className="min-h-[40px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                />
+                            </div>
 
-                                {/* Họ và tên */}
+                            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Họ và tên <span className="text-red-500">*</span>
-                                    </label>
-
-                                    <input
-                                        required
-                                        maxLength={150}
-                                        value={form.fullName}
-                                        onChange={(event) =>
-                                            updateForm('fullName', event.target.value)
-                                        }
-                                        placeholder="Nhập họ và tên nhân viên"
-                                        className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                    />
-                                </div>
-
-                                {/* Tên đăng nhập */}
-                                <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Tên đăng nhập <span className="text-red-500">*</span>
-                                    </label>
-
-                                    <input
-                                        required
-                                        maxLength={100}
-                                        value={form.username}
-                                        onChange={(event) =>
-                                            updateForm('username', event.target.value)
-                                        }
-                                        placeholder="Ví dụ: nguyenvana"
-                                        autoComplete="username"
-                                        className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                    />
-                                </div>
-
-                                {/* Mật khẩu */}
-                                <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                                    <label
+                                        htmlFor="create-password"
+                                        className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
+                                    >
                                         Mật khẩu <span className="text-red-500">*</span>
                                     </label>
-
                                     <div className="relative">
                                         <input
-                                            required
-                                            minLength={8}
-                                            maxLength={100}
+                                            id="create-password"
                                             type={showPassword ? 'text' : 'password'}
+                                            required
                                             value={form.password}
                                             onChange={(event) =>
                                                 updateForm('password', event.target.value)
                                             }
                                             placeholder="Ít nhất 8 ký tự"
-                                            autoComplete="new-password"
-                                            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 pr-11 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                            className="min-h-[40px] w-full rounded-lg border border-slate-300 py-2 pl-3 pr-10 text-sm outline-none focus:border-blue-500"
                                         />
-
                                         <button
                                             type="button"
                                             onClick={() =>
-                                                setShowPassword((value) => !value)
+                                                setShowPassword((current) => !current)
                                             }
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                                            aria-label={
-                                                showPassword
-                                                    ? 'Ẩn mật khẩu'
-                                                    : 'Hiện mật khẩu'
-                                            }
+                                            aria-label="Ẩn hoặc hiện mật khẩu"
+                                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                                         >
-                                            {showPassword
-                                                ? <EyeOff size={18} />
-                                                : <Eye size={18} />}
+                                            {showPassword ? (
+                                                <EyeOff size={17} />
+                                            ) : (
+                                                <Eye size={17} />
+                                            )}
                                         </button>
                                     </div>
                                 </div>
 
-                                {/* Xác nhận mật khẩu */}
                                 <div>
-                                    <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                        Xác nhận mật khẩu <span className="text-red-500">*</span>
+                                    <label
+                                        htmlFor="create-confirm-password"
+                                        className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
+                                    >
+                                        Xác nhận mật khẩu{' '}
+                                        <span className="text-red-500">*</span>
                                     </label>
-
                                     <input
-                                        required
+                                        id="create-confirm-password"
                                         type={showPassword ? 'text' : 'password'}
+                                        required
                                         value={confirmPassword}
                                         onChange={(event) =>
                                             setConfirmPassword(event.target.value)
                                         }
-                                        placeholder="Nhập lại mật khẩu"
-                                        autoComplete="new-password"
-                                        className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                                        placeholder="Nhập lại mật khẩu..."
+                                        className="min-h-[40px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                                <div>
+                                    <label
+                                        htmlFor="create-email"
+                                        className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
+                                    >
+                                        Email
+                                    </label>
+                                    <input
+                                        id="create-email"
+                                        type="email"
+                                        value={form.email ?? ''}
+                                        onChange={(event) =>
+                                            updateForm('email', event.target.value)
+                                        }
+                                        placeholder="ten@donvi.vn"
+                                        className="min-h-[40px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
                                     />
                                 </div>
 
-                                {/* Email và số điện thoại */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Email
-                                        </label>
-
-                                        <input
-                                            type="email"
-                                            maxLength={150}
-                                            value={form.email ?? ''}
-                                            onChange={(event) =>
-                                                updateForm('email', event.target.value)
-                                            }
-                                            placeholder="name@example.com"
-                                            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="mb-1.5 block text-sm font-medium text-slate-700">
-                                            Số điện thoại
-                                        </label>
-
-                                        <input
-                                            type="tel"
-                                            maxLength={20}
-                                            value={form.phone ?? ''}
-                                            onChange={(event) =>
-                                                updateForm('phone', event.target.value)
-                                            }
-                                            placeholder="Nhập số điện thoại"
-                                            className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
-                                        />
-                                    </div>
-                                </div>
-
-                                <p className="text-xs text-slate-500">
-                                    Cần cung cấp ít nhất email hoặc số điện thoại để tạo tài khoản.
-                                </p>
-
-                                {/* Nút thao tác */}
-                                <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-                                    <button
-                                        type="button"
-                                        onClick={closeCreateModal}
-                                        disabled={creating}
-                                        className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                                <div>
+                                    <label
+                                        htmlFor="create-phone"
+                                        className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm"
                                     >
-                                        Hủy
-                                    </button>
-
-                                    <button
-                                        type="submit"
-                                        disabled={creating}
-                                        className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                        {creating && (
-                                            <RefreshCw
-                                                size={16}
-                                                className="animate-spin"
-                                            />
-                                        )}
-
-                                        {creating
-                                            ? 'Đang tạo...'
-                                            : 'Tạo tài khoản'}
-                                    </button>
+                                        Số điện thoại
+                                    </label>
+                                    <input
+                                        id="create-phone"
+                                        type="tel"
+                                        value={form.phone ?? ''}
+                                        onChange={(event) =>
+                                            updateForm('phone', event.target.value)
+                                        }
+                                        placeholder="09xxxxxxxx"
+                                        className="min-h-[40px] w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                                    />
                                 </div>
-                            </form>
-                        </div>
+                            </div>
+
+                            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                                <button
+                                    type="button"
+                                    onClick={closeCreateModal}
+                                    disabled={creating}
+                                    className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
+                                >
+                                    Hủy
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    disabled={creating}
+                                    className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
+                                >
+                                    {creating ? 'Đang tạo...' : 'Tạo tài khoản'}
+                                </button>
+                            </div>
+                        </form>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
 
             {/* Modal phân quyền */}
             {selectedUser && (
@@ -982,6 +1044,7 @@ function UserManagementPage() {
                     user={selectedUser}
                     onClose={() => setSelectedUser(null)}
                     onUpdated={() => {
+                        setSelectedUser(null)
                         void loadUsers()
                     }}
                 />

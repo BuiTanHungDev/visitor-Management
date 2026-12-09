@@ -3,20 +3,25 @@ import { Outlet } from 'react-router-dom'
 
 function AuthLayout() {
   return (
-    <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-2">
-      {/* Branding panel */}
+    <div className="flex min-h-screen min-h-dvh bg-slate-50 lg:grid lg:grid-cols-2">
+
+      {/* Branding panel - Desktop */}
       <aside className="relative hidden overflow-hidden bg-[#102747] px-12 py-14 text-white lg:flex lg:flex-col lg:justify-between xl:px-20">
-        <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
-        <div className="absolute -bottom-40 -left-32 h-[500px] w-[500px] rounded-full border border-white/10" />
+
+        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/10" />
+        <div className="pointer-events-none absolute -bottom-40 -left-32 h-[500px] w-[500px] rounded-full border border-white/10" />
 
         <div className="relative">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10 text-xl font-bold">
               V
             </div>
+
             <div>
               <p className="text-lg font-bold">Visitor Management</p>
-              <p className="text-xs text-blue-200">Hệ thống quản lý thăm khách</p>
+              <p className="text-xs text-blue-200">
+                Hệ thống quản lý thăm khách
+              </p>
             </div>
           </div>
         </div>
@@ -45,24 +50,34 @@ function AuthLayout() {
       </aside>
 
       {/* Form panel */}
-      <main className="flex min-h-screen flex-col">
-        <div className="flex items-center gap-3 px-6 py-6 lg:hidden">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#102747] font-bold text-white">
+      <main className="flex min-h-screen min-h-dvh min-w-0 flex-col">
+
+        {/* Mobile branding */}
+        <div className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-4 sm:px-6 sm:py-5 lg:hidden">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#102747] font-bold text-white">
             V
           </div>
-          <div>
-            <p className="font-bold text-slate-800">Visitor Management</p>
-            <p className="text-xs text-slate-500">Hệ thống quản lý thăm khách</p>
+
+          <div className="min-w-0">
+            <p className="truncate font-bold text-slate-800">
+              Visitor Management
+            </p>
+
+            <p className="text-xs text-slate-500">
+              Hệ thống quản lý thăm khách
+            </p>
           </div>
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-5 py-10 sm:px-10">
-          <div className="w-full max-w-md">
+        {/* Form content */}
+        <div className="flex flex-1 items-start justify-center px-4 py-8 sm:items-center sm:px-8 sm:py-10 lg:px-10 xl:px-16">
+          <div className="my-auto w-full max-w-md">
             <Outlet />
           </div>
         </div>
 
-        <footer className="px-6 py-5 text-center text-xs text-slate-400">
+        {/* Footer */}
+        <footer className="border-t border-slate-100 px-4 py-4 text-center text-xs text-slate-400 sm:py-5">
           Hệ thống quản lý thân nhân thăm khách
         </footer>
       </main>

@@ -1,5 +1,6 @@
 
 import { useState, type FormEvent } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 
@@ -69,24 +70,32 @@ function RegisterPage() {
   }
 
   return (
-    <div>
-      <div className="mb-7">
-        <p className="mb-2 text-sm font-semibold text-blue-700">
+    <div className="w-full">
+
+      {/* Heading */}
+      <div className="mb-6 sm:mb-7">
+        <p className="mb-2 text-xs font-bold tracking-wider text-blue-700 sm:text-sm">
           TẠO TÀI KHOẢN MỚI
         </p>
 
-        <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
           Đăng ký thân nhân
         </h1>
 
-        <p className="mt-3 text-sm leading-6 text-slate-500">
+        <p className="mt-2 text-sm leading-6 text-slate-500 sm:mt-3">
           Tạo tài khoản để thực hiện đăng ký và theo dõi lịch thăm khách.
         </p>
       </div>
 
+      {/* Register form */}
       <form className="space-y-4" onSubmit={handleSubmit}>
+
+        {/* Full name */}
         <div>
-          <label htmlFor="fullName" className="mb-2 block text-sm font-semibold text-slate-700">
+          <label
+            htmlFor="fullName"
+            className="mb-2 block text-sm font-semibold text-slate-700"
+          >
             Họ và tên
           </label>
 
@@ -99,16 +108,18 @@ function RegisterPage() {
             onChange={(event) => setFullName(event.target.value)}
             required
             maxLength={150}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+            className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition placeholder:text-sm placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 sm:text-sm"
           />
         </div>
 
+        {/* Contact method */}
         <div>
           <label className="mb-2 block text-sm font-semibold text-slate-700">
             Phương thức đăng ký
           </label>
 
           <div className="grid grid-cols-2 gap-3">
+
             <button
               type="button"
               onClick={() => {
@@ -116,7 +127,7 @@ function RegisterPage() {
                 setContact('')
               }}
               aria-pressed={contactMethod === 'email'}
-              className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+              className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                 contactMethod === 'email'
                   ? 'border-blue-700 bg-blue-50 text-blue-800 ring-2 ring-blue-700/10'
                   : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
@@ -132,7 +143,7 @@ function RegisterPage() {
                 setContact('')
               }}
               aria-pressed={contactMethod === 'phone'}
-              className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+              className={`flex min-h-12 items-center justify-center rounded-xl border px-3 py-3 text-sm font-semibold transition ${
                 contactMethod === 'phone'
                   ? 'border-blue-700 bg-blue-50 text-blue-800 ring-2 ring-blue-700/10'
                   : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
@@ -143,8 +154,12 @@ function RegisterPage() {
           </div>
         </div>
 
+        {/* Contact */}
         <div>
-          <label htmlFor="contact" className="mb-2 block text-sm font-semibold text-slate-700">
+          <label
+            htmlFor="contact"
+            className="mb-2 block text-sm font-semibold text-slate-700"
+          >
             {contactMethod === 'email' ? 'Địa chỉ email' : 'Số điện thoại'}
           </label>
 
@@ -153,17 +168,25 @@ function RegisterPage() {
             id="contact"
             type={contactMethod === 'email' ? 'email' : 'tel'}
             autoComplete={contactMethod === 'email' ? 'email' : 'tel'}
-            placeholder={contactMethod === 'email' ? 'example@email.com' : 'Nhập số điện thoại'}
+            placeholder={
+              contactMethod === 'email'
+                ? 'example@email.com'
+                : 'Nhập số điện thoại'
+            }
             value={contact}
             onChange={(event) => setContact(event.target.value)}
             required
             maxLength={contactMethod === 'email' ? 150 : 16}
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+            className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition placeholder:text-sm placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 sm:text-sm"
           />
         </div>
 
+        {/* Password */}
         <div>
-          <label htmlFor="password" className="mb-2 block text-sm font-semibold text-slate-700">
+          <label
+            htmlFor="password"
+            className="mb-2 block text-sm font-semibold text-slate-700"
+          >
             Mật khẩu
           </label>
 
@@ -172,27 +195,32 @@ function RegisterPage() {
               id="password"
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
-              placeholder="Nhập mật khẩu (ít nhất 8 ký tự)"
+              placeholder="Ít nhất 8 ký tự"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
               minLength={8}
               maxLength={100}
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-20 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+              className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 pr-12 text-base outline-none transition placeholder:text-sm placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 sm:text-sm"
             />
 
             <button
               type="button"
               onClick={() => setShowPassword((value) => !value)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-blue-700"
+              className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-blue-700"
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             >
-              {showPassword ? 'Ẩn' : 'Hiện'}
+              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </div>
         </div>
 
+        {/* Confirm password */}
         <div>
-          <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-slate-700">
+          <label
+            htmlFor="confirmPassword"
+            className="mb-2 block text-sm font-semibold text-slate-700"
+          >
             Xác nhận mật khẩu
           </label>
 
@@ -204,34 +232,47 @@ function RegisterPage() {
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             required
-            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10"
+            className="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-4 py-3 text-base outline-none transition placeholder:text-sm placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 sm:text-sm"
           />
         </div>
 
+        {/* Error */}
         {errorMessage && (
-          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="break-words rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-700"
+          >
             {errorMessage}
           </div>
         )}
 
+        {/* Success */}
         {successMessage && (
-          <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          <div
+            role="status"
+            className="break-words rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm leading-6 text-green-700"
+          >
             {successMessage}
           </div>
         )}
 
+        {/* Submit */}
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full rounded-xl bg-[#17365D] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#102747] disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex min-h-12 w-full items-center justify-center rounded-xl bg-[#17365D] px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#102747] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoading ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
         </button>
       </form>
 
+      {/* Login link */}
       <p className="mt-6 text-center text-sm text-slate-600">
         Đã có tài khoản?{' '}
-        <Link to="/login" className="font-semibold text-blue-700 hover:text-blue-900">
+        <Link
+          to="/login"
+          className="font-semibold text-blue-700 hover:text-blue-900"
+        >
           Đăng nhập
         </Link>
       </p>

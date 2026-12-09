@@ -1,5 +1,6 @@
 
-import { LogOut, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { LogOut, Menu, ShieldCheck } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 
 import { useAuth } from '../../features/auth/context/AuthContext'
@@ -19,6 +20,7 @@ const roleLabels: Record<string, string> = {
 
 function MainLayout() {
   const { user, logout } = useAuth()
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   const handleLogout = async () => {
     await logout()
@@ -29,56 +31,71 @@ function MainLayout() {
     'Chưa được phân quyền'
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <Sidebar />
+    <div className="flex min-h-screen overflow-x-hidden bg-slate-50">
+      <Sidebar
+        mobileOpen={sidebarOpen}
+        onMobileClose={() => setSidebarOpen(false)}
+      />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 flex min-h-16 items-center justify-between border-b border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-6">
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-semibold text-slate-800 sm:text-base">
-              Hệ thống quản lý thân nhân thăm khách
-            </h1>
+      <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="relative z-30 flex min-h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-3 shadow-sm sm:px-5 lg:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 md:hidden"
+              aria-label="Mở menu điều hướng"
+              aria-expanded={sidebarOpen}
+            >
+              <Menu size={21} />
+            </button>
 
-            <p className="mt-0.5 hidden text-xs text-slate-500 sm:block">
-              Phần mềm quản lý tập trung
-            </p>
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-semibold text-slate-800 sm:text-base">
+                Hệ thống quản lý thân nhân thăm khách
+              </h1>
+
+              <p className="mt-0.5 hidden text-xs text-slate-500 sm:block">
+                Phần mềm quản lý tập trung
+              </p>
+            </div>
           </div>
 
-          <div className="ml-4 flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
 
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-slate-800">
+            <div className="hidden text-right lg:block">
+              <p className="max-w-40 truncate text-sm font-semibold text-slate-800">
                 {user?.fullName}
               </p>
 
-              <p className="text-xs text-slate-500">
+              <p className="max-w-48 truncate text-xs text-slate-500">
                 {roles}
               </p>
             </div>
 
             <div
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-700"
+              className="hidden h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-700 sm:flex"
               title={roles}
             >
               <ShieldCheck size={18} />
             </div>
 
+            {/* Chỉ hiển thị nút đăng xuất trên desktop */}
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              className="hidden h-9 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 md:flex"
               title="Đăng xuất"
+              aria-label="Đăng xuất"
             >
               <LogOut size={16} />
-              <span className="hidden sm:inline">
-                Đăng xuất
-              </span>
+              <span>Đăng xuất</span>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5 lg:p-8">
           <Outlet />
         </main>
       </div>

@@ -1,5 +1,10 @@
-
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react'
 import {
   Building2,
   ChevronDown,
@@ -116,74 +121,89 @@ function UnitTreeItem({
   const hasChildren = unit.children.length > 0
   const isActive = unit.status === 'ACTIVE'
 
+  const indentStyle = {
+    marginLeft: `calc(var(--unit-indent, 12px) * ${Math.min(level, 6)})`,
+  } as CSSProperties
+
   return (
-    <div>
+    <div className="min-w-0">
       <div
         className={[
-          'group flex flex-wrap items-center gap-2 rounded-lg border px-3 py-3 transition',
+          'group flex flex-col gap-2.5 rounded-lg border px-2.5 py-2.5 transition sm:flex-row sm:items-center sm:gap-3 sm:px-3 sm:py-3',
           isActive
             ? 'border-slate-200 bg-white hover:border-blue-200'
             : 'border-slate-200 bg-slate-50 opacity-75',
         ].join(' ')}
-        style={{ marginLeft: `${level * 22}px` }}
+        style={indentStyle}
       >
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100"
-          aria-label={hasChildren ? 'Mở hoặc thu gọn' : 'Đơn vị không có cấp dưới'}
-          disabled={!hasChildren}
-        >
-          {hasChildren ? (
-            expanded ? <ChevronDown size={17} /> : <ChevronRight size={17} />
-          ) : (
-            <Building2 size={16} />
-          )}
-        </button>
+        <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+          <button
+            type="button"
+            onClick={() => setExpanded((value) => !value)}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 sm:h-7 sm:w-7"
+            aria-label={
+              hasChildren ? 'Mở hoặc thu gọn' : 'Đơn vị không có cấp dưới'
+            }
+            disabled={!hasChildren}
+          >
+            {hasChildren ? (
+              expanded ? (
+                <ChevronDown size={17} />
+              ) : (
+                <ChevronRight size={17} />
+              )
+            ) : (
+              <Building2 size={16} />
+            )}
+          </button>
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold text-slate-800">
-              {unit.unitName}
-            </span>
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-              {unit.unitCode}
-            </span>
-            <span className="text-xs text-slate-500">
-              {TYPE_LABELS[unit.unitType]}
-            </span>
-            <span
-              className={[
-                'rounded-full px-2 py-0.5 text-xs font-semibold',
-                isActive
-                  ? 'bg-green-50 text-green-700'
-                  : 'bg-slate-200 text-slate-600',
-              ].join(' ')}
-            >
-              {isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <span className="break-words text-sm font-semibold text-slate-800 sm:text-base">
+                {unit.unitName}
+              </span>
+              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                {unit.unitCode}
+              </span>
+              <span className="text-xs text-slate-500">
+                {TYPE_LABELS[unit.unitType]}
+              </span>
+              <span
+                className={[
+                  'rounded-full px-2 py-0.5 text-[11px] font-semibold sm:text-xs',
+                  isActive
+                    ? 'bg-green-50 text-green-700'
+                    : 'bg-slate-200 text-slate-600',
+                ].join(' ')}
+              >
+                {isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'}
+              </span>
+            </div>
+
+            {unit.description && (
+              <p className="mt-1 break-words text-xs text-slate-500">
+                {unit.description}
+              </p>
+            )}
           </div>
-
-          {unit.description && (
-            <p className="mt-1 text-xs text-slate-500">
-              {unit.description}
-            </p>
-          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1">
-          {canCreate && isActive && unit.unitType !== 'SQUAD' &&
+        <div className="flex shrink-0 items-center justify-end gap-1 border-t border-slate-100 pt-2 sm:border-t-0 sm:pt-0">
+          {canCreate &&
+            isActive &&
+            unit.unitType !== 'SQUAD' &&
             unit.unitType !== 'GUN_CREW' &&
             unit.unitType !== 'UNIT' && (
-            <button
-              type="button"
-              onClick={() => onCreateChild(unit)}
-              title="Thêm đơn vị cấp dưới"
-              className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-            >
-              <CirclePlus size={17} />
-            </button>
-          )}
+              <button
+                type="button"
+                onClick={() => onCreateChild(unit)}
+                title="Thêm đơn vị cấp dưới"
+                aria-label="Thêm đơn vị cấp dưới"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-blue-600 hover:bg-blue-50"
+              >
+                <CirclePlus size={17} />
+              </button>
+            )}
 
           {canUpdate && (
             <>
@@ -191,7 +211,8 @@ function UnitTreeItem({
                 type="button"
                 onClick={() => onEdit(unit)}
                 title="Chỉnh sửa"
-                className="rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+                aria-label="Chỉnh sửa"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
               >
                 <Edit3 size={16} />
               </button>
@@ -201,7 +222,8 @@ function UnitTreeItem({
                   type="button"
                   onClick={() => onDeactivate(unit)}
                   title="Ngừng hoạt động"
-                  className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                  aria-label="Ngừng hoạt động"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50"
                 >
                   <X size={17} />
                 </button>
@@ -210,7 +232,8 @@ function UnitTreeItem({
                   type="button"
                   onClick={() => onActivate(unit)}
                   title="Kích hoạt lại"
-                  className="rounded-lg p-2 text-green-600 hover:bg-green-50"
+                  aria-label="Kích hoạt lại"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-green-600 hover:bg-green-50"
                 >
                   <RotateCcw size={17} />
                 </button>
@@ -404,9 +427,11 @@ function OrganizationManagementPage() {
   const handleDeactivate = async (
     unit: OrganizationUnitManagementTreeNode,
   ) => {
-    if (!window.confirm(
-      `Bạn có chắc muốn ngừng hoạt động "${unit.unitName}"?`,
-    )) {
+    if (
+      !window.confirm(
+        `Bạn có chắc muốn ngừng hoạt động "${unit.unitName}"?`,
+      )
+    ) {
       return
     }
 
@@ -429,75 +454,78 @@ function OrganizationManagementPage() {
   const inactiveCount = flatUnits.length - activeCount
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+    <div className="mx-auto w-full max-w-7xl space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Network className="text-blue-700" size={25} />
-            <h1 className="text-2xl font-bold text-slate-900">
+            <Network className="shrink-0 text-blue-700" size={24} />
+            <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
               Quản lý đơn vị
             </h1>
           </div>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
             Quản lý danh mục và cơ cấu tổ chức theo cấp đơn vị.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:shrink-0">
           <button
             type="button"
             onClick={() => void loadTree()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 sm:w-auto sm:px-3"
           >
-            <RefreshCw size={16} />
-            Làm mới
+            <RefreshCw
+              size={16}
+              className={loading ? 'animate-spin' : ''}
+            />
+            <span>Làm mới</span>
           </button>
 
           {canCreate && (
             <button
               type="button"
               onClick={() => openCreateForm()}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:w-auto"
             >
               <CirclePlus size={17} />
-              Thêm đơn vị gốc
+              <span>Thêm đơn vị gốc</span>
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-500">Tổng số đơn vị</p>
-          <p className="mt-1 text-2xl font-bold text-slate-900">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="col-span-2 rounded-xl border border-slate-200 bg-white p-3.5 sm:col-span-1 sm:p-4">
+          <p className="text-xs text-slate-500 sm:text-sm">Tổng số đơn vị</p>
+          <p className="mt-1 text-xl font-bold text-slate-900 sm:text-2xl">
             {flatUnits.length}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-500">Đang hoạt động</p>
-          <p className="mt-1 text-2xl font-bold text-green-700">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+          <p className="text-xs text-slate-500 sm:text-sm">Đang hoạt động</p>
+          <p className="mt-1 text-xl font-bold text-green-700 sm:text-2xl">
             {activeCount}
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-sm text-slate-500">Ngừng hoạt động</p>
-          <p className="mt-1 text-2xl font-bold text-slate-600">
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4">
+          <p className="text-xs text-slate-500 sm:text-sm">Ngừng hoạt động</p>
+          <p className="mt-1 text-xl font-bold text-slate-600 sm:text-2xl">
             {inactiveCount}
           </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="break-words rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:px-4 sm:text-sm">
           {error}
         </div>
       )}
 
       {success && (
-        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        <div className="break-words rounded-lg border border-green-200 bg-green-50 px-3.5 py-3 text-xs text-green-700 sm:px-4 sm:text-sm">
           {success}
         </div>
       )}
@@ -505,37 +533,39 @@ function OrganizationManagementPage() {
       {formMode && (
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-blue-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-slate-900">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
               {formMode === 'create' ? 'Thêm đơn vị mới' : 'Chỉnh sửa đơn vị'}
             </h2>
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              aria-label="Đóng biểu mẫu"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
             >
               <X size={19} />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
+          <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
                 Đơn vị cấp trên
               </label>
               <select
                 value={form.parentUnitId}
                 onChange={(event) => handleParentChange(event.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
               >
                 <option value="">Không có (đơn vị gốc)</option>
                 {flatUnits
-                  .filter(({ unit }) =>
-                    unit.status === 'ACTIVE' &&
-                    unit.unitId !== editingId &&
-                    !['SQUAD', 'GUN_CREW', 'UNIT'].includes(unit.unitType),
+                  .filter(
+                    ({ unit }) =>
+                      unit.status === 'ACTIVE' &&
+                      unit.unitId !== editingId &&
+                      !['SQUAD', 'GUN_CREW', 'UNIT'].includes(unit.unitType),
                   )
                   .map(({ unit, level }) => (
                     <option key={unit.unitId} value={unit.unitId}>
@@ -546,8 +576,8 @@ function OrganizationManagementPage() {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
                 Loại đơn vị
               </label>
               <select
@@ -558,7 +588,7 @@ function OrganizationManagementPage() {
                     unitType: event.target.value as OrganizationUnitType,
                   }))
                 }
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
               >
                 {formMode === 'edit' && form.unitType === 'UNIT' && (
                   <option value="UNIT">Đơn vị cũ (UNIT)</option>
@@ -571,9 +601,10 @@ function OrganizationManagementPage() {
               </select>
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                Mã viết tắt / ký hiệu đơn vị <span className="text-red-500">*</span>
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
+                Mã viết tắt / ký hiệu đơn vị{' '}
+                <span className="text-red-500">*</span>
               </label>
               <input
                 value={form.unitCode}
@@ -586,12 +617,12 @@ function OrganizationManagementPage() {
                 maxLength={50}
                 required
                 placeholder="Ví dụ: e95, d7, c5, b1, kđ 1..."
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
+            <div className="min-w-0">
+              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
                 Tên đơn vị <span className="text-red-500">*</span>
               </label>
               <input
@@ -605,12 +636,12 @@ function OrganizationManagementPage() {
                 maxLength={150}
                 required
                 placeholder="Nhập tên đơn vị"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
               />
             </div>
 
-            <div className="md:col-span-2">
-              <label className="mb-1 block text-sm font-medium text-slate-700">
+            <div className="min-w-0 md:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
                 Mô tả
               </label>
               <textarea
@@ -624,56 +655,56 @@ function OrganizationManagementPage() {
                 maxLength={255}
                 rows={2}
                 placeholder="Thông tin mô tả (không bắt buộc)"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="min-h-[42px] w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
             >
               <Save size={16} />
-              {saving ? 'Đang lưu...' : 'Lưu thông tin'}
+              <span>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</span>
             </button>
           </div>
         </form>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-semibold text-slate-900">
+      <section className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-5">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
               Cơ cấu tổ chức
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 sm:mt-1">
               Chọn từng đơn vị để mở rộng hoặc thu gọn các cấp trực thuộc.
             </p>
           </div>
-          <span className="text-xs text-slate-500">
+          <span className="shrink-0 text-xs text-slate-500">
             {flatUnits.length} đơn vị
           </span>
         </div>
 
         {loading ? (
-          <div className="py-12 text-center text-sm text-slate-500">
+          <div className="py-12 text-center text-xs text-slate-500 sm:text-sm">
             Đang tải danh sách đơn vị...
           </div>
         ) : units.length === 0 ? (
-          <div className="py-12 text-center text-sm text-slate-500">
+          <div className="py-12 text-center text-xs text-slate-500 sm:text-sm">
             Chưa có dữ liệu đơn vị.
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="space-y-2 [--unit-indent:10px] sm:[--unit-indent:22px]">
             {units.map((unit) => (
               <UnitTreeItem
                 key={unit.unitId}

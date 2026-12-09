@@ -81,9 +81,12 @@ export default function RegistrationCreatePage() {
     useState(true)
 
   const [unitTreeError, setUnitTreeError] = useState('')
+
   // Dữ liệu lựa chọn.
   const [selectedSoldierId, setSelectedSoldierId] = useState('')
-  const [participants, setParticipants] = useState<CreateRegistrationParticipantRequest[]>([])
+  const [participants, setParticipants] = useState<
+    CreateRegistrationParticipantRequest[]
+  >([])
 
   // Thông tin lượt thăm.
   const [visitDate, setVisitDate] = useState(getToday())
@@ -91,12 +94,14 @@ export default function RegistrationCreatePage() {
   const [expectedDepartureTime, setExpectedDepartureTime] = useState('10:00')
   const [purpose, setPurpose] = useState('')
   const [notes, setNotes] = useState('')
+
   // Dữ liệu bản nháp cần chỉnh sửa.
   const [registrationToEdit, setRegistrationToEdit] =
     useState<VisitRegistration | null>(null)
 
   const [loadingRegistration, setLoadingRegistration] =
     useState(Boolean(id))
+
   // Trạng thái xử lý.
   const [loadingSoldiers, setLoadingSoldiers] = useState(true)
   const [processing, setProcessing] = useState<'draft' | 'submit' | null>(null)
@@ -143,6 +148,7 @@ export default function RegistrationCreatePage() {
   useEffect(() => {
     void loadSoldiers(0, {}, true)
   }, [])
+
   // Tải cây đơn vị.
   useEffect(() => {
     const fetchUnitTree = async () => {
@@ -165,6 +171,7 @@ export default function RegistrationCreatePage() {
 
     void fetchUnitTree()
   }, [])
+
   // Tải thông tin bản nháp khi mở trang chỉnh sửa.
   useEffect(() => {
     if (!id) return
@@ -333,26 +340,31 @@ export default function RegistrationCreatePage() {
   // Thay đổi số bản ghi mỗi trang, giữ bộ lọc và tải lại từ trang đầu.
   const handlePageSizeChange = async (nextPageSize: number) => {
     setPageSize(nextPageSize)
-    await loadSoldiers(0, {
-      keyword: searchKeyword.trim() || undefined,
-      rankName: rankFilter.trim() || undefined,
-      positionTitle: positionFilter.trim() || undefined,
-      unitId: selectedUnitId || undefined,
-    }, false, nextPageSize)
+    await loadSoldiers(
+      0,
+      {
+        keyword: searchKeyword.trim() || undefined,
+        rankName: rankFilter.trim() || undefined,
+        positionTitle: positionFilter.trim() || undefined,
+        unitId: selectedUnitId || undefined,
+      },
+      false,
+      nextPageSize,
+    )
   }
 
   const selectedSoldier = selectedSoldierInfo
 
+  // Luôn giữ quân nhân đã chọn trong danh sách,
+  // kể cả khi quân nhân không nằm trong trang kết quả hiện tại.
+  const soldierOptions =
+    selectedSoldier &&
+    !searchResults.some(
+      (soldier) => soldier.soldierId === selectedSoldierId,
+    )
+      ? [selectedSoldier, ...searchResults]
+      : searchResults
 
-// Luôn giữ quân nhân đã chọn trong danh sách,
-// kể cả khi quân nhân không nằm trong trang kết quả hiện tại.
-const soldierOptions =
-  selectedSoldier &&
-  !searchResults.some(
-    (soldier) => soldier.soldierId === selectedSoldierId,
-  )
-    ? [selectedSoldier, ...searchResults]
-    : searchResults
   const handleAddParticipant = () => {
     setParticipants((current) => [
       ...current,
@@ -473,8 +485,6 @@ const soldierOptions =
       expectedDepartureTime,
       purpose: purpose.trim(),
       notes: notes.trim() || undefined,
-      // Backend tự thêm người đại diện từ tài khoản đăng nhập.
-      // Mảng này chỉ chứa người đi cùng nhập thông tin trực tiếp.
       participants: participants.map((participant) => ({
         fullName: participant.fullName.trim(),
         dateOfBirth: participant.dateOfBirth,
@@ -514,7 +524,6 @@ const soldierOptions =
     }
   }
 
-  // Tạo bản nháp trước, sau đó gửi đăng ký.
   // Cập nhật hoặc tạo bản nháp trước, sau đó gửi đăng ký.
   const handleSubmitRegistration = async () => {
     const request = validateForm()
@@ -524,15 +533,11 @@ const soldierOptions =
       setProcessing('submit')
       setCreatedDraftId('')
 
-      // Chế độ chỉnh sửa: cập nhật bản nháp hiện tại.
-      // Chế độ tạo mới: tạo bản nháp mới.
       const draft =
         isEditMode && id
           ? await registrationService.updateDraft(id, request)
           : await registrationService.createDraft(request)
 
-      // Lưu ID để người dùng có thể mở lại bản nháp
-      // nếu bước gửi đăng ký gặp lỗi.
       setCreatedDraftId(draft.id)
 
       const submittedRegistration =
@@ -551,40 +556,47 @@ const soldierOptions =
   const isProcessing = processing !== null
   const isFormReady =
     !isEditMode || (!loadingRegistration && registrationToEdit !== null)
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="mx-auto w-full max-w-5xl space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
       {/* Tiêu đề */}
       <div>
         <Link
           to={isEditMode && id ? `/registrations/${id}` : '/registrations'}
-          className="mb-4 inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900"
+          className="mb-3 inline-flex items-center gap-2 py-1 text-sm text-gray-500 hover:text-gray-900 sm:mb-4"
         >
           <ArrowLeft size={16} />
-          {isEditMode ? 'Quay lại chi tiết đăng ký' : 'Quay lại danh sách đăng ký'}
+          <span>
+            {isEditMode
+              ? 'Quay lại chi tiết đăng ký'
+              : 'Quay lại danh sách đăng ký'}
+          </span>
         </Link>
 
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
           {isEditMode
             ? 'Chỉnh sửa đăng ký thăm'
             : 'Đăng ký thăm quân nhân'}
         </h1>
 
-        <p className="mt-2 text-sm text-gray-500">
+        <p className="mt-1.5 text-sm text-gray-500 sm:mt-2">
           {isEditMode
             ? 'Cập nhật thông tin lượt đăng ký thăm đang ở trạng thái bản nháp.'
             : 'Vui lòng cung cấp đầy đủ thông tin để đăng ký lượt thăm.'}
         </p>
       </div>
+
       {isEditMode && loadingRegistration && (
-        <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-700">
-          <LoaderCircle size={20} className="animate-spin" />
-          Đang tải thông tin đăng ký...
+        <div className="flex items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3.5 text-sm text-blue-700 sm:p-4">
+          <LoaderCircle size={20} className="shrink-0 animate-spin" />
+          <span>Đang tải thông tin đăng ký...</span>
         </div>
       )}
+
       {/* Thông báo lỗi */}
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-sm text-red-700 sm:p-4">
+          <p className="break-words">{error}</p>
 
           {createdDraftId && (
             <p className="mt-2">
@@ -600,11 +612,10 @@ const soldierOptions =
       )}
 
       {/* 1. Thông tin quân nhân */}
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-5 text-lg font-semibold text-gray-900">
+      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:mb-5 sm:text-lg">
           1. Thông tin quân nhân
         </h2>
-
 
         <label
           htmlFor="soldierKeyword"
@@ -614,12 +625,12 @@ const soldierOptions =
         </label>
 
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
               id="soldierKeyword"
               type="text"
               value={searchKeyword}
-              disabled={isProcessing || searchingSoldiers}
+              disabled={isProcessing || searchingSoldiers || !isFormReady}
               onChange={(event) => setSearchKeyword(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -628,25 +639,25 @@ const soldierOptions =
                 }
               }}
               placeholder="Nhập tên hoặc mã quân nhân..."
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:px-4 sm:py-3"
             />
 
             <input
               type="text"
               value={rankFilter}
-              disabled={isProcessing || searchingSoldiers}
+              disabled={isProcessing || searchingSoldiers || !isFormReady}
               onChange={(event) => setRankFilter(event.target.value)}
               placeholder="Lọc theo cấp bậc..."
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:px-4 sm:py-3"
             />
 
             <input
               type="text"
               value={positionFilter}
-              disabled={isProcessing || searchingSoldiers}
+              disabled={isProcessing || searchingSoldiers || !isFormReady}
               onChange={(event) => setPositionFilter(event.target.value)}
               placeholder="Lọc theo chức vụ..."
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:col-span-2"
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:col-span-2 sm:px-4 sm:py-3"
             />
           </div>
 
@@ -658,10 +669,10 @@ const soldierOptions =
             {loadingUnitTree ? (
               <div className="flex items-center gap-2 text-sm text-gray-500">
                 <LoaderCircle size={16} className="animate-spin" />
-                Đang tải cây đơn vị...
+                <span>Đang tải cây đơn vị...</span>
               </div>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {unitLevels.map((units, level) => {
                   if (level > 0 && units.length === 0) {
                     return null
@@ -671,11 +682,11 @@ const soldierOptions =
                     <select
                       key={level}
                       value={selectedUnitIds[level] ?? ''}
-                      disabled={isProcessing || searchingSoldiers}
+                      disabled={isProcessing || searchingSoldiers || !isFormReady}
                       onChange={(event) =>
                         handleUnitChange(level, event.target.value)
                       }
-                      className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:py-3"
                     >
                       <option value="">
                         -- {unitLevelLabels[level]} --
@@ -699,46 +710,46 @@ const soldierOptions =
             )}
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
             <button
               type="button"
-              disabled={isProcessing || searchingSoldiers}
+              disabled={isProcessing || searchingSoldiers || !isFormReady}
               onClick={() => void handleSearchSoldiers()}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-3"
             >
               {searchingSoldiers ? (
                 <LoaderCircle size={18} className="animate-spin" />
               ) : (
                 <Search size={18} />
               )}
-              Tìm kiếm
+              <span>Tìm kiếm</span>
             </button>
 
             <button
               type="button"
-              disabled={isProcessing || searchingSoldiers}
+              disabled={isProcessing || searchingSoldiers || !isFormReady}
               onClick={() => void handleResetSoldierFilters()}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 sm:w-auto sm:py-3"
             >
               <RotateCcw size={18} />
-              Xóa bộ lọc
+              <span>Xóa bộ lọc</span>
             </button>
           </div>
         </div>
 
-
+        {/* Danh sách quân nhân */}
         <div className="mt-5">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="text-sm font-semibold text-gray-800">
                 Danh sách quân nhân
               </h3>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-0.5 text-xs text-gray-500">
                 Chọn quân nhân muốn đăng ký thăm trong danh sách bên dưới.
               </p>
             </div>
 
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
+            <span className="w-fit rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700">
               {totalElements} kết quả
             </span>
           </div>
@@ -747,10 +758,10 @@ const soldierOptions =
             {loadingSoldiers || searchingSoldiers ? (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-500">
                 <LoaderCircle size={18} className="animate-spin" />
-                Đang tìm kiếm quân nhân...
+                <span>Đang tìm kiếm quân nhân...</span>
               </div>
-            ) : soldierOptions.length === 0 ?(
-              <div className="py-10 text-center">
+            ) : soldierOptions.length === 0 ? (
+              <div className="px-4 py-10 text-center">
                 <Users className="mx-auto mb-3 text-gray-300" size={36} />
                 <p className="font-medium text-gray-700">
                   Không tìm thấy quân nhân
@@ -761,382 +772,571 @@ const soldierOptions =
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[750px] text-left text-sm">
-                  <thead className="bg-gray-50 text-xs uppercase text-gray-500">
-                    <tr>
-                      <th className="px-4 py-3">Quân nhân</th>
-                     
-                      <th className="px-4 py-3">Cấp bậc</th>
-                      <th className="px-4 py-3">Chức vụ</th>
-                      <th className="px-4 py-3">Đơn vị</th>
-                      <th className="px-4 py-3 text-center">Thao tác</th>
-                    </tr>
-                  </thead>
+              <>
+                {/* Mobile / Tablet nhỏ: dạng card */}
+                <div className="divide-y divide-gray-100 md:hidden">
+                  {soldierOptions.map((soldier) => {
+                    const isSelected =
+                      selectedSoldierId === soldier.soldierId
 
-                  <tbody className="divide-y divide-gray-100">
-                    {soldierOptions.map((soldier) => {
-                      const isSelected =
-                        selectedSoldierId === soldier.soldierId
+                    return (
+                      <div
+                        key={soldier.soldierId}
+                        className={`space-y-3 p-3.5 ${
+                          isSelected ? 'bg-blue-50' : 'bg-white'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="break-words font-semibold text-gray-900">
+                              {soldier.fullName}
+                            </p>
+                            {soldier.serviceNumber && (
+                              <p className="mt-0.5 text-xs text-gray-500">
+                                QS: {soldier.serviceNumber}
+                              </p>
+                            )}
+                          </div>
 
-                      return (
-                        <tr
-                          key={soldier.soldierId}
+                          {isSelected && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-100 px-2.5 py-1 text-xs font-medium text-blue-700">
+                              <CheckCircle2 size={13} />
+                              Đã chọn
+                            </span>
+                          )}
+                        </div>
+
+                        <dl className="grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
+                          <div>
+                            <dt className="inline font-medium text-gray-500">
+                              Cấp bậc:{' '}
+                            </dt>
+                            <dd className="inline text-gray-700">
+                              {soldier.rankName || 'Chưa cập nhật'}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="inline font-medium text-gray-500">
+                              Chức vụ:{' '}
+                            </dt>
+                            <dd className="inline text-gray-700">
+                              {soldier.positionTitle || 'Chưa cập nhật'}
+                            </dd>
+                          </div>
+                          <div className="sm:col-span-2">
+                            <dt className="inline font-medium text-gray-500">
+                              Đơn vị:{' '}
+                            </dt>
+                            <dd className="inline break-words text-gray-700">
+                              {soldier.unitPath ||
+                                soldier.unitName ||
+                                'Chưa cập nhật'}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <button
+                          type="button"
+                          disabled={isProcessing || !isFormReady}
+                          onClick={() => {
+                            setSelectedSoldierId(soldier.soldierId)
+                            setSelectedSoldierInfo(soldier)
+                          }}
                           className={
                             isSelected
-                              ? 'bg-blue-50'
-                              : 'hover:bg-gray-50'
+                              ? 'inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg bg-blue-100 px-3 py-2 text-xs font-semibold text-blue-700'
+                              : 'min-h-[40px] w-full rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
                           }
                         >
-                          <td className="px-4 py-3">
-                            <div className="font-medium text-gray-900">
-                              {soldier.fullName}
-                            </div>
-                            {isSelected && (
-                              <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700">
-                                <CheckCircle2 size={13} />
-                                Đang được chọn
-                              </span>
-                            )}
-                          </td>
+                          {isSelected ? (
+                            <>
+                              <CheckCircle2 size={14} />
+                              <span>Đang được chọn</span>
+                            </>
+                          ) : (
+                            'Chọn quân nhân'
+                          )}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
 
-                          
-                          <td className="px-4 py-3 text-gray-600">
-                            {soldier.rankName || 'Chưa cập nhật'}
-                          </td>
+                {/* Desktop / Tablet lớn: dạng bảng */}
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                      <tr>
+                        <th className="px-4 py-3">Quân nhân</th>
+                        <th className="px-4 py-3">Cấp bậc</th>
+                        <th className="px-4 py-3">Chức vụ</th>
+                        <th className="px-4 py-3">Đơn vị</th>
+                        <th className="px-4 py-3 text-center">Thao tác</th>
+                      </tr>
+                    </thead>
 
-                          <td className="px-4 py-3 text-gray-600">
-                            {soldier.positionTitle || 'Chưa cập nhật'}
-                          </td>
+                    <tbody className="divide-y divide-gray-100">
+                      {soldierOptions.map((soldier) => {
+                        const isSelected =
+                          selectedSoldierId === soldier.soldierId
 
-                          <td className="px-4 py-3">
-                            <div
-                              className="max-w-[320px] whitespace-normal text-sm leading-6 text-gray-700"
-                              title={soldier.unitPath || soldier.unitName}
-                            >
-                              {soldier.unitPath || soldier.unitName || 'Chưa cập nhật'}
-                            </div>
-                          </td>
-
-                          <td className="px-4 py-3 text-center">
-                            <button
-                              type="button"
-                              disabled={isProcessing}
-                              onClick={() => {
-                                setSelectedSoldierId(soldier.soldierId)
-                                setSelectedSoldierInfo(soldier)
-                              }}
-                              className={
-                                isSelected
-                                  ? 'inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-2 text-xs font-semibold text-blue-700'
-                                  : 'rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
-                              }
-                            >
-                              {isSelected ? (
-                                <>
-                                  <CheckCircle2 size={14} />
-                                  Đã chọn
-                                </>
-                              ) : (
-                                'Chọn quân nhân'
+                        return (
+                          <tr
+                            key={soldier.soldierId}
+                            className={
+                              isSelected
+                                ? 'bg-blue-50'
+                                : 'hover:bg-gray-50'
+                            }
+                          >
+                            <td className="px-4 py-3">
+                              <div className="font-medium text-gray-900">
+                                {soldier.fullName}
+                              </div>
+                              {isSelected && (
+                                <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700">
+                                  <CheckCircle2 size={13} />
+                                  Đang được chọn
+                                </span>
                               )}
-                            </button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
+                            </td>
+
+                            <td className="px-4 py-3 text-gray-600">
+                              {soldier.rankName || 'Chưa cập nhật'}
+                            </td>
+
+                            <td className="px-4 py-3 text-gray-600">
+                              {soldier.positionTitle || 'Chưa cập nhật'}
+                            </td>
+
+                            <td className="px-4 py-3">
+                              <div
+                                className="max-w-xs whitespace-normal text-sm leading-6 text-gray-700 lg:max-w-sm"
+                                title={
+                                  soldier.unitPath || soldier.unitName
+                                }
+                              >
+                                {soldier.unitPath ||
+                                  soldier.unitName ||
+                                  'Chưa cập nhật'}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 text-center">
+                              <button
+                                type="button"
+                                disabled={isProcessing || !isFormReady}
+                                onClick={() => {
+                                  setSelectedSoldierId(soldier.soldierId)
+                                  setSelectedSoldierInfo(soldier)
+                                }}
+                                className={
+                                  isSelected
+                                    ? 'inline-flex items-center gap-1 rounded-lg bg-blue-100 px-3 py-2 text-xs font-semibold text-blue-700'
+                                    : 'rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50'
+                                }
+                              >
+                                {isSelected ? (
+                                  <>
+                                    <CheckCircle2 size={14} />
+                                    <span>Đã chọn</span>
+                                  </>
+                                ) : (
+                                  'Chọn quân nhân'
+                                )}
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+
+            {/* Điều khiển phân trang */}
+            {totalPages > 0 && (
+              <div className="flex flex-col gap-3 border-t border-gray-200 px-3.5 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4 sm:py-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:justify-start">
+                  <p className="text-xs text-gray-600 sm:text-sm">
+                    Trang{' '}
+                    <span className="font-semibold text-gray-900">
+                      {currentPage + 1}
+                    </span>
+                    {' / '}
+                    <span className="font-semibold text-gray-900">
+                      {totalPages}
+                    </span>
+                    <span className="ml-1.5 text-gray-500">
+                      ({totalElements})
+                    </span>
+                  </p>
+
+                  <label className="flex items-center gap-1.5 text-xs text-gray-600 sm:text-sm">
+                    <span>Hiển thị</span>
+                    <select
+                      value={pageSize}
+                      disabled={
+                        searchingSoldiers || isProcessing || !isFormReady
+                      }
+                      onChange={(event) =>
+                        void handlePageSizeChange(Number(event.target.value))
+                      }
+                      className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100 sm:py-2 sm:text-sm"
+                    >
+                      <option value={10}>10</option>
+                      <option value={20}>20</option>
+                      <option value={50}>50</option>
+                    </select>
+                    <span>/ trang</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                  <button
+                    type="button"
+                    disabled={
+                      currentPage === 0 ||
+                      searchingSoldiers ||
+                      isProcessing ||
+                      !isFormReady
+                    }
+                    onClick={() =>
+                      void handleChangeSoldierPage(currentPage - 1)
+                    }
+                    className="min-h-[38px] rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
+                  >
+                    Trang trước
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={
+                      currentPage >= totalPages - 1 ||
+                      searchingSoldiers ||
+                      isProcessing ||
+                      !isFormReady
+                    }
+                    onClick={() =>
+                      void handleChangeSoldierPage(currentPage + 1)
+                    }
+                    className="min-h-[38px] rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4 sm:text-sm"
+                  >
+                    Trang sau
+                  </button>
+                </div>
               </div>
             )}
           </div>
-
-          {/* Điều khiển phân trang */}
-          {totalPages > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 px-4 py-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <p className="text-sm text-gray-600">
-                  Trang{' '}
-                  <span className="font-semibold text-gray-900">
-                    {currentPage + 1}
-                  </span>
-                  {' / '}
-                  <span className="font-semibold text-gray-900">
-                    {totalPages}
-                  </span>
-                  <span className="ml-2">
-                    ({totalElements} quân nhân)
-                  </span>
-                </p>
-
-                <label className="flex items-center gap-2 text-sm text-gray-600">
-                  Hiển thị
-                  <select
-                    value={pageSize}
-                    disabled={searchingSoldiers || isProcessing}
-                    onChange={(event) =>
-                      void handlePageSizeChange(Number(event.target.value))
-                    }
-                    className="rounded-lg border border-gray-300 bg-white px-2 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-                  >
-                    <option value={10}>10</option>
-                    <option value={20}>20</option>
-                    <option value={50}>50</option>
-                  </select>
-                  / trang
-                </label>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={
-                    currentPage === 0 ||
-                    searchingSoldiers ||
-                    isProcessing
-                  }
-                  onClick={() =>
-                    void handleChangeSoldierPage(currentPage - 1)
-                  }
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Trang trước
-                </button>
-
-                <button
-                  type="button"
-                  disabled={
-                    currentPage >= totalPages - 1 ||
-                    searchingSoldiers ||
-                    isProcessing
-                  }
-                  onClick={() =>
-                    void handleChangeSoldierPage(currentPage + 1)
-                  }
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Trang sau
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
+        {/* Quân nhân đã chọn */}
         {selectedSoldier && (
-          <div className="mt-4 rounded-lg bg-blue-50 p-4">
-            <h3 className="font-semibold text-blue-900">
+          <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3.5 sm:p-4">
+            <h3 className="break-words text-sm font-semibold text-blue-900 sm:text-base">
               {selectedSoldier.fullName}
             </h3>
 
-            <div className="mt-2 grid gap-2 text-sm text-blue-800 sm:grid-cols-2">
-              <p>
+            <div className="mt-2 grid grid-cols-1 gap-1.5 text-xs text-blue-800 sm:grid-cols-2 sm:gap-2 sm:text-sm">
+              <p className="break-words">
                 <span className="font-medium">Quân số:</span>{' '}
-                {selectedSoldier.serviceNumber}
+                {selectedSoldier.serviceNumber || 'Chưa cập nhật'}
               </p>
 
-              <p>
+              <p className="break-words">
                 <span className="font-medium">Cấp bậc:</span>{' '}
                 {selectedSoldier.rankName || 'Chưa cập nhật'}
               </p>
 
-              <p>
+              <p className="break-words sm:col-span-2">
                 <span className="font-medium">Chức vụ:</span>{' '}
                 {selectedSoldier.positionTitle || 'Chưa cập nhật'}
               </p>
-              <p className="sm:col-span-2">
+
+              <p className="break-words sm:col-span-2">
                 <span className="font-medium">Đơn vị:</span>{' '}
-                {selectedSoldier.unitPath || selectedSoldier.unitName}
+                {selectedSoldier.unitPath ||
+                  selectedSoldier.unitName ||
+                  'Chưa cập nhật'}
               </p>
             </div>
           </div>
         )}
       </section>
 
-      {/* 2. Người đại diện và người đi cùng */}
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center gap-2">
-          <Users size={20} className="text-blue-600" />
-          <h2 className="text-lg font-semibold text-gray-900">
-            2. Thành phần thân nhân tham gia
+      {/* 2. Thời gian và nội dung thăm */}
+      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-4 flex items-center gap-2 sm:mb-5">
+          <CalendarDays size={18} className="text-blue-600" />
+          <h2 className="text-base font-semibold text-gray-900 sm:text-lg">
+            2. Thời gian và nội dung thăm
           </h2>
         </div>
 
-        <div className="mb-5 rounded-lg border border-blue-200 bg-blue-50 p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="font-semibold text-blue-900">Người đại diện</p>
-            <span className="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-700">
-              Tự động
-            </span>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label
+              htmlFor="visitDate"
+              className="mb-1.5 block text-sm font-medium text-gray-700"
+            >
+              Ngày thăm <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="visitDate"
+              type="date"
+              min={getToday()}
+              value={visitDate}
+              disabled={isProcessing || !isFormReady}
+              onChange={(event) => setVisitDate(event.target.value)}
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
           </div>
-          <p className="mt-1 text-sm text-blue-800">
-            Người đại diện được lấy từ tài khoản thân nhân đang đăng nhập. Không cần nhập lại thông tin.
-          </p>
+
+          <div>
+            <label
+              htmlFor="expectedArrivalTime"
+              className="mb-1.5 block text-sm font-medium text-gray-700"
+            >
+              Giờ đến dự kiến <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="expectedArrivalTime"
+              type="time"
+              value={expectedArrivalTime}
+              disabled={isProcessing || !isFormReady}
+              onChange={(event) => setExpectedArrivalTime(event.target.value)}
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="expectedDepartureTime"
+              className="mb-1.5 block text-sm font-medium text-gray-700"
+            >
+              Giờ về dự kiến <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="expectedDepartureTime"
+              type="time"
+              value={expectedDepartureTime}
+              disabled={isProcessing || !isFormReady}
+              onChange={(event) => setExpectedDepartureTime(event.target.value)}
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
+          </div>
         </div>
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-4 space-y-4">
           <div>
-            <h3 className="font-semibold text-gray-900">Danh sách người đi cùng</h3>
-            <p className="mt-1 text-sm text-gray-500">
-              Nhập thông tin giấy tờ và cá nhân của từng người. Người đi cùng không cần có tài khoản.
+            <label
+              htmlFor="purpose"
+              className="mb-1.5 block text-sm font-medium text-gray-700"
+            >
+              Mục đích thăm <span className="text-red-500">*</span>
+            </label>
+            <input
+              id="purpose"
+              type="text"
+              value={purpose}
+              disabled={isProcessing || !isFormReady}
+              onChange={(event) => setPurpose(event.target.value)}
+              placeholder="Ví dụ: Thăm hỏi sức khỏe, trao đổi gia đình..."
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="notes"
+              className="mb-1.5 block text-sm font-medium text-gray-700"
+            >
+              Ghi chú thêm
+            </label>
+            <textarea
+              id="notes"
+              rows={3}
+              value={notes}
+              disabled={isProcessing || !isFormReady}
+              onChange={(event) => setNotes(event.target.value)}
+              placeholder="Nhập ghi chú nếu có..."
+              className="w-full min-w-0 rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Người đi cùng */}
+      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-semibold text-gray-900 sm:text-lg">
+              3. Người đi cùng
+            </h2>
+            <p className="mt-0.5 text-xs text-gray-500 sm:text-sm">
+              Người đăng ký là đại diện. Thêm thân nhân đi cùng nếu có.
             </p>
           </div>
+
           <button
             type="button"
-            disabled={!selectedSoldierId || isProcessing}
+            disabled={isProcessing || !isFormReady}
             onClick={handleAddParticipant}
-            className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-[42px] w-full rounded-lg border border-blue-600 px-4 py-2 text-sm font-medium text-blue-600 hover:bg-blue-50 disabled:opacity-50 sm:w-auto"
           >
-            <Users size={16} />
             + Thêm người đi cùng
           </button>
         </div>
 
-        {!selectedSoldierId ? (
-          <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
-            Vui lòng chọn quân nhân trước khi nhập người đi cùng.
-          </p>
-        ) : participants.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500">
-            Chưa có người đi cùng. Bấm “+ Thêm người đi cùng” để nhập thông tin.
+        {participants.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-gray-200 p-4 text-center text-sm text-gray-500">
+            Chưa có người đi cùng nào được thêm.
           </p>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {participants.map((participant, index) => (
               <div
                 key={index}
-                className="rounded-xl border border-gray-200 p-4"
+                className="space-y-3.5 rounded-lg border border-gray-200 bg-gray-50/50 p-3.5 sm:p-4"
               >
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h4 className="font-semibold text-gray-900">
-                    Người đi cùng {index + 1}
-                  </h4>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-gray-800">
+                    Người đi cùng #{index + 1}
+                  </span>
+
                   <button
                     type="button"
-                    disabled={isProcessing}
+                    disabled={isProcessing || !isFormReady}
                     onClick={() => handleRemoveParticipant(index)}
-                    className="rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
                   >
-                    Xóa người này
+                    Xóa
                   </button>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
                       Họ và tên <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      maxLength={150}
                       value={participant.fullName}
-                      disabled={isProcessing}
+                      disabled={isProcessing || !isFormReady}
                       onChange={(event) =>
-                        handleParticipantChange(index, 'fullName', event.target.value)
+                        handleParticipantChange(
+                          index,
+                          'fullName',
+                          event.target.value,
+                        )
                       }
-                      placeholder="Nhập họ và tên"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      placeholder="Nhập họ tên..."
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
                       Ngày sinh <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="date"
                       max={getToday()}
                       value={participant.dateOfBirth}
-                      disabled={isProcessing}
+                      disabled={isProcessing || !isFormReady}
                       onChange={(event) =>
-                        handleParticipantChange(index, 'dateOfBirth', event.target.value)
+                        handleParticipantChange(
+                          index,
+                          'dateOfBirth',
+                          event.target.value,
+                        )
                       }
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
+                      Quan hệ với quân nhân{' '}
+                      <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={participant.relationshipType}
+                      disabled={isProcessing || !isFormReady}
+                      onChange={(event) =>
+                        handleParticipantChange(
+                          index,
+                          'relationshipType',
+                          event.target.value,
+                        )
+                      }
+                      placeholder="Ví dụ: Bố, Mẹ, Vợ, Anh..."
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
                       Loại giấy tờ <span className="text-red-500">*</span>
                     </label>
                     <select
                       value={participant.identityDocumentType}
-                      disabled={isProcessing}
+                      disabled={isProcessing || !isFormReady}
                       onChange={(event) =>
-                        handleParticipantChange(index, 'identityDocumentType', event.target.value)
+                        handleParticipantChange(
+                          index,
+                          'identityDocumentType',
+                          event.target.value,
+                        )
                       }
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                     >
                       <option value="CCCD">CCCD</option>
                       <option value="CMND">CMND</option>
                       <option value="PASSPORT">Hộ chiếu</option>
+                      <option value="OTHER">Giấy tờ khác</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                      Số CCCD / giấy tờ <span className="text-red-500">*</span>
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
+                      Số giấy tờ <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      maxLength={50}
                       value={participant.identityDocumentNumber}
-                      disabled={isProcessing}
+                      disabled={isProcessing || !isFormReady}
                       onChange={(event) =>
-                        handleParticipantChange(index, 'identityDocumentNumber', event.target.value)
+                        handleParticipantChange(
+                          index,
+                          'identityDocumentNumber',
+                          event.target.value,
+                        )
                       }
-                      placeholder="Nhập số giấy tờ"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      placeholder="Nhập số CCCD / giấy tờ..."
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                     />
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                      Quan hệ với quân nhân <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={50}
-                      value={participant.relationshipType}
-                      disabled={isProcessing}
-                      onChange={(event) =>
-                        handleParticipantChange(index, 'relationshipType', event.target.value)
-                      }
-                      placeholder="Ví dụ: Bố, mẹ, vợ, chồng, anh, chị..."
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
+                    <label className="mb-1 block text-xs font-medium text-gray-700">
                       Số điện thoại
                     </label>
                     <input
                       type="tel"
-                      maxLength={20}
                       value={participant.phone ?? ''}
-                      disabled={isProcessing}
+                      disabled={isProcessing || !isFormReady}
                       onChange={(event) =>
-                        handleParticipantChange(index, 'phone', event.target.value)
+                        handleParticipantChange(
+                          index,
+                          'phone',
+                          event.target.value,
+                        )
                       }
-                      placeholder="Nhập số điện thoại (nếu có)"
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-                    />
-                  </div>
-
-                  <div className="sm:col-span-2">
-                    <label className="mb-1.5 block text-sm font-medium text-gray-700">
-                      Ghi chú
-                    </label>
-                    <textarea
-                      rows={2}
-                      maxLength={255}
-                      value={participant.notes ?? ''}
-                      disabled={isProcessing}
-                      onChange={(event) =>
-                        handleParticipantChange(index, 'notes', event.target.value)
-                      }
-                      placeholder="Thông tin bổ sung (nếu có)"
-                      className="w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
+                      placeholder="Nhập số điện thoại..."
+                      className="w-full min-w-0 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
                     />
                   </div>
                 </div>
@@ -1144,178 +1344,36 @@ const soldierOptions =
             ))}
           </div>
         )}
-
-        <p className="mt-4 text-sm text-gray-600">
-          Số người đi cùng: <span className="font-semibold">{participants.length}</span>
-        </p>
       </section>
 
-      {/* 3. Thời gian thăm */}
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center gap-2">
-          <CalendarDays size={20} className="text-blue-600" />
-
-          <h2 className="text-lg font-semibold text-gray-900">
-            3. Thời gian thăm
-          </h2>
-        </div>
-
-        <div className="grid gap-5 sm:grid-cols-3">
-          <div>
-            <label
-              htmlFor="visitDate"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Ngày thăm <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              id="visitDate"
-              type="date"
-              min={getToday()}
-              value={visitDate}
-              disabled={isProcessing}
-              onChange={(event) => setVisitDate(event.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="arrivalTime"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Giờ dự kiến đến <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              id="arrivalTime"
-              type="time"
-              value={expectedArrivalTime}
-              disabled={isProcessing}
-              onChange={(event) =>
-                setExpectedArrivalTime(event.target.value)
-              }
-              className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="departureTime"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Giờ dự kiến về <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              id="departureTime"
-              type="time"
-              value={expectedDepartureTime}
-              disabled={isProcessing}
-              onChange={(event) =>
-                setExpectedDepartureTime(event.target.value)
-              }
-              className="w-full rounded-lg border border-gray-300 px-3 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Mục đích và ghi chú */}
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <h2 className="mb-5 text-lg font-semibold text-gray-900">
-          4. Nội dung đăng ký
-        </h2>
-
-        <div className="space-y-5">
-          <div>
-            <label
-              htmlFor="purpose"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Mục đích thăm <span className="text-red-500">*</span>
-            </label>
-
-            <input
-              id="purpose"
-              type="text"
-              value={purpose}
-              disabled={isProcessing}
-              onChange={(event) => setPurpose(event.target.value)}
-              placeholder="Ví dụ: Thăm hỏi, động viên quân nhân..."
-              maxLength={500}
-              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="notes"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Ghi chú
-            </label>
-
-            <textarea
-              id="notes"
-              rows={4}
-              value={notes}
-              disabled={isProcessing}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder="Thông tin bổ sung (nếu có)..."
-              className="w-full resize-y rounded-lg border border-gray-300 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-gray-100"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Các nút thao tác */}
-      <div className="flex flex-col-reverse justify-end gap-3 sm:flex-row">
-        <Link
-          to={isEditMode && id ? `/registrations/${id}` : '/registrations'}
-          className={`rounded-lg border border-gray-300 px-5 py-3 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 ${isProcessing ? 'pointer-events-none opacity-50' : ''
-            }`}
-        >
-          Hủy
-        </Link>
-
+      {/* Nút hành động */}
+      <div className="flex flex-col-reverse gap-2.5 pt-1 sm:flex-row sm:justify-end sm:gap-3">
         <button
           type="button"
-          disabled={
-            !isFormReady ||
-            isProcessing ||
-            loadingSoldiers
-          }
+          disabled={isProcessing || !isFormReady}
           onClick={() => void handleSaveDraft()}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600 px-5 py-3 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-3"
         >
           {processing === 'draft' ? (
             <LoaderCircle size={18} className="animate-spin" />
           ) : (
             <Save size={18} />
           )}
-
-          {isEditMode ? 'Cập nhật bản nháp' : 'Lưu bản nháp'}
+          <span>{isEditMode ? 'Lưu cập nhật nháp' : 'Lưu bản nháp'}</span>
         </button>
 
         <button
           type="button"
-          disabled={
-            !isFormReady ||
-            isProcessing ||
-            loadingSoldiers
-          }
+          disabled={isProcessing || !isFormReady}
           onClick={() => void handleSubmitRegistration()}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-3"
         >
           {processing === 'submit' ? (
             <LoaderCircle size={18} className="animate-spin" />
           ) : (
             <Send size={18} />
           )}
-
-          Gửi đăng ký
+          <span>Gửi đăng ký</span>
         </button>
       </div>
     </div>
