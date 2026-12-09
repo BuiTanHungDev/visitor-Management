@@ -181,7 +181,7 @@ export default function RegistrationCreatePage() {
 
         if (cancelled) return
 
-        if (data.status !== 'DRAFT') {
+        if (data.status !== 'DRAFT' && data.status !== 'RETURNED') {
           setError(
             'Chỉ có thể chỉnh sửa đăng ký đang ở trạng thái bản nháp.',
           )
@@ -342,17 +342,17 @@ export default function RegistrationCreatePage() {
   }
 
   const selectedSoldier = selectedSoldierInfo
-  // Giữ quân nhân đang chọn trong danh sách,
-  // kể cả khi bộ lọc hiện tại không trả về quân nhân đó.
-  // Dạng select option thôi
-  // const soldierOptions =
-  //   selectedSoldier &&
-  //     !searchResults.some(
-  //       (soldier) => soldier.soldierId === selectedSoldierId,
-  //     )
-  //     ? [selectedSoldier, ...searchResults]
-  //     : searchResults
-  // Thêm một biểu mẫu người đi cùng.
+
+
+// Luôn giữ quân nhân đã chọn trong danh sách,
+// kể cả khi quân nhân không nằm trong trang kết quả hiện tại.
+const soldierOptions =
+  selectedSoldier &&
+  !searchResults.some(
+    (soldier) => soldier.soldierId === selectedSoldierId,
+  )
+    ? [selectedSoldier, ...searchResults]
+    : searchResults
   const handleAddParticipant = () => {
     setParticipants((current) => [
       ...current,
@@ -749,7 +749,7 @@ export default function RegistrationCreatePage() {
                 <LoaderCircle size={18} className="animate-spin" />
                 Đang tìm kiếm quân nhân...
               </div>
-            ) : searchResults.length === 0 ? (
+            ) : soldierOptions.length === 0 ?(
               <div className="py-10 text-center">
                 <Users className="mx-auto mb-3 text-gray-300" size={36} />
                 <p className="font-medium text-gray-700">
@@ -775,7 +775,7 @@ export default function RegistrationCreatePage() {
                   </thead>
 
                   <tbody className="divide-y divide-gray-100">
-                    {searchResults.map((soldier) => {
+                    {soldierOptions.map((soldier) => {
                       const isSelected =
                         selectedSoldierId === soldier.soldierId
 

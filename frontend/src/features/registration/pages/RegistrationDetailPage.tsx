@@ -8,6 +8,8 @@ import {
   LoaderCircle,
   AlertCircle,
   Pencil,
+  FileCheck,
+  Info,
 } from 'lucide-react'
 
 import registrationService from '../services/registrationService'
@@ -20,22 +22,55 @@ function getStatus(status: string) {
   switch (status) {
     case 'SUBMITTED':
       return {
-        label: 'Đã gửi đăng ký',
-        className: 'bg-green-100 text-green-700',
+        label: 'Đã gửi hồ sơ',
+        className: 'bg-blue-100 text-blue-700',
       }
+
     case 'DRAFT':
       return {
         label: 'Bản nháp',
         className: 'bg-yellow-100 text-yellow-700',
       }
+
+    case 'UNDER_REVIEW':
+      return {
+        label: 'Đang được tiếp nhận, kiểm tra',
+        className: 'bg-indigo-100 text-indigo-700',
+      }
+
+    case 'RETURNED':
+      return {
+        label: 'Đã trả lại – cần chỉnh sửa',
+        className: 'bg-orange-100 text-orange-700',
+      }
+
+    case 'VERIFIED':
+      return {
+        label: 'Đã xác minh',
+        className: 'bg-cyan-100 text-cyan-700',
+      }
+
+    case 'APPROVED':
+      return {
+        label: 'Đã phê duyệt',
+        className: 'bg-green-100 text-green-700',
+      }
+
+    case 'REJECTED':
+      return {
+        label: 'Bị từ chối',
+        className: 'bg-red-100 text-red-700',
+      }
+
     case 'CANCELLED':
       return {
         label: 'Đã hủy',
-        className: 'bg-red-100 text-red-700',
+        className: 'bg-gray-100 text-gray-700',
       }
+
     default:
       return {
-        label: status,
+        label: 'Chưa xác định',
         className: 'bg-gray-100 text-gray-700',
       }
   }
@@ -51,6 +86,7 @@ export default function RegistrationDetailPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [submitError, setSubmitError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
 
   const fetchDetail = async () => {
     if (!id) {
@@ -74,12 +110,20 @@ export default function RegistrationDetailPage() {
   }
 
   const handleSubmit = async () => {
-    if (!id || !registration || registration.status !== 'DRAFT') {
+    if (
+      !id ||
+      !registration ||
+      !['DRAFT', 'RETURNED'].includes(registration.status)
+    ) {
       return
     }
 
+    const isResubmission = registration.status === 'RETURNED'
+
     const confirmed = window.confirm(
-      'Bạn có chắc chắn muốn gửi đăng ký này không? Sau khi gửi thành công, hệ thống sẽ cấp mã QR cho lượt thăm.'
+      isResubmission
+        ? 'Bạn xác nhận đã chỉnh sửa hồ sơ theo yêu cầu và muốn gửi lại cho cán bộ tiếp nhận?'
+        : 'Bạn có chắc chắn muốn gửi hồ sơ này cho cán bộ tiếp nhận không? Mã QR chỉ được cấp sau khi hồ sơ được phê duyệt.'
     )
 
     if (!confirmed) return
@@ -87,14 +131,21 @@ export default function RegistrationDetailPage() {
     try {
       setSubmitting(true)
       setSubmitError('')
+      setSuccessMessage('')
 
       const updatedRegistration = await registrationService.submit(id)
 
       setRegistration(updatedRegistration)
+
+      setSuccessMessage(
+        isResubmission
+          ? 'Đã gửi lại hồ sơ thành công. Hồ sơ đang chờ cán bộ tiếp nhận và kiểm tra.'
+          : 'Đã gửi hồ sơ thành công. Hồ sơ đang chờ cán bộ tiếp nhận và kiểm tra.'
+      )
     } catch (err) {
-      console.error('Không thể gửi đăng ký:', err)
+      console.error('Không thể gửi hồ sơ:', err)
       setSubmitError(
-        'Gửi đăng ký không thành công. Vui lòng kiểm tra lại thông tin và thử lại.'
+        'Gửi hồ sơ không thành công. Vui lòng kiểm tra thông tin và thử lại.'
       )
     } finally {
       setSubmitting(false)
@@ -118,7 +169,7 @@ export default function RegistrationDetailPage() {
       <div className="mx-auto max-w-3xl p-6">
         <div className="rounded-xl border border-red-200 bg-red-50 p-6">
           <p className="text-red-700">
-            {error || 'Không tìm thấy đăng ký.'}
+            {error || 'Không tìm thấy hồ sơ đăng ký.'}
           </p>
 
           <button
@@ -127,7 +178,7 @@ export default function RegistrationDetailPage() {
             className="mt-4 inline-flex items-center gap-2 font-medium text-red-700"
           >
             <RefreshCw size={16} />
-            Thử lại
+            Thử tải lại
           </button>
         </div>
 
@@ -136,13 +187,19 @@ export default function RegistrationDetailPage() {
           className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-700"
         >
           <ArrowLeft size={16} />
-          Quay lại danh sách
+          Quay lại danh sách hồ sơ
         </Link>
       </div>
     )
   }
 
   const status = getStatus(registration.status)
+
+  const canEdit =
+    registration.status === 'DRAFT' ||
+    registration.status === 'RETURNED'
+
+  const isReturned = registration.status === 'RETURNED'
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
@@ -153,17 +210,17 @@ export default function RegistrationDetailPage() {
           className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600"
         >
           <ArrowLeft size={16} />
-          Quay lại danh sách đăng ký
+          Quay lại danh sách hồ sơ
         </Link>
 
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-gray-900">
-              Chi tiết đăng ký thăm
+              Chi tiết hồ sơ đăng ký thăm
             </h1>
 
             <p className="mt-1 break-all text-sm text-gray-500">
-              Mã đăng ký: {registration.registrationCode}
+              Mã hồ sơ: {registration.registrationCode}
             </p>
           </div>
 
@@ -175,17 +232,69 @@ export default function RegistrationDetailPage() {
         </div>
       </div>
 
-      {/* Thao tác bản nháp */}
-      {registration.status === 'DRAFT' && (
-        <div className="rounded-xl border border-blue-200 bg-blue-50 p-5">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
-              <h2 className="font-semibold text-blue-900">
-                Đăng ký chưa được gửi
+      {/* Thông báo hồ sơ bị trả */}
+      {isReturned && (
+        <div className="rounded-xl border border-orange-200 bg-orange-50 p-5">
+          <div className="flex items-start gap-3">
+            <AlertCircle
+              size={22}
+              className="mt-0.5 shrink-0 text-orange-600"
+            />
+
+            <div className="min-w-0">
+              <h2 className="font-semibold text-orange-900">
+                Hồ sơ cần được chỉnh sửa
               </h2>
 
-              <p className="mt-1 text-sm text-blue-700">
-                Bạn có thể chỉnh sửa thông tin hoặc gửi đăng ký chính thức.
+              <p className="mt-1 text-sm text-orange-800">
+                Cán bộ đã trả lại hồ sơ. Vui lòng xem lý do, cập nhật thông tin
+                theo yêu cầu và gửi lại.
+              </p>
+
+              <div className="mt-3 rounded-lg border border-orange-200 bg-white p-3">
+                <p className="text-xs font-semibold uppercase text-gray-500">
+                  Lý do trả hồ sơ
+                </p>
+
+                <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
+                  {registration.returnReason ||
+                    'Cán bộ chưa cung cấp lý do trả hồ sơ.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Thao tác bản nháp và hồ sơ bị trả */}
+      {canEdit && (
+        <div
+          className={`rounded-xl border p-5 ${
+            isReturned
+              ? 'border-orange-200 bg-orange-50'
+              : 'border-blue-200 bg-blue-50'
+          }`}
+        >
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2
+                className={`font-semibold ${
+                  isReturned ? 'text-orange-900' : 'text-blue-900'
+                }`}
+              >
+                {isReturned
+                  ? 'Chỉnh sửa và gửi lại hồ sơ'
+                  : 'Hồ sơ chưa được gửi'}
+              </h2>
+
+              <p
+                className={`mt-1 text-sm ${
+                  isReturned ? 'text-orange-800' : 'text-blue-700'
+                }`}
+              >
+                {isReturned
+                  ? 'Bạn có thể cập nhật thông tin theo yêu cầu của cán bộ rồi gửi lại hồ sơ.'
+                  : 'Bạn có thể chỉnh sửa thông tin hoặc gửi hồ sơ cho cán bộ tiếp nhận.'}
               </p>
             </div>
 
@@ -195,7 +304,7 @@ export default function RegistrationDetailPage() {
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-blue-600 bg-white px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50"
               >
                 <Pencil size={18} />
-                Chỉnh sửa
+                Chỉnh sửa hồ sơ
               </Link>
 
               <button
@@ -207,12 +316,12 @@ export default function RegistrationDetailPage() {
                 {submitting ? (
                   <>
                     <LoaderCircle size={18} className="animate-spin" />
-                    Đang gửi...
+                    Đang gửi hồ sơ...
                   </>
                 ) : (
                   <>
                     <Send size={18} />
-                    Gửi đăng ký
+                    {isReturned ? 'Gửi lại hồ sơ' : 'Gửi hồ sơ'}
                   </>
                 )}
               </button>
@@ -225,6 +334,25 @@ export default function RegistrationDetailPage() {
               <p>{submitError}</p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Thông báo gửi thành công */}
+      {successMessage && (
+        <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-green-800">
+          <FileCheck size={20} className="mt-0.5 shrink-0" />
+          <p className="text-sm font-medium">{successMessage}</p>
+        </div>
+      )}
+
+      {/* Thông tin quy trình */}
+      {registration.status === 'SUBMITTED' && (
+        <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-800">
+          <Info size={20} className="mt-0.5 shrink-0" />
+          <p className="text-sm">
+            Hồ sơ đã được gửi và đang chờ cán bộ tiếp nhận, kiểm tra. Mã QR sẽ
+            được cấp sau khi hồ sơ được phê duyệt.
+          </p>
         </div>
       )}
 
