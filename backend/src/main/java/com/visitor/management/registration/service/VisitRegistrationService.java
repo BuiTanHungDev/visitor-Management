@@ -632,6 +632,9 @@ public class VisitRegistrationService {
                 // 3. Chỉ cho phép gửi mới hoặc gửi lại hồ sơ.
                 String currentStatus = registration.getStatus();
 
+                // Ghi nhận đây có phải là hồ sơ được gửi lại sau khi bổ sung hay không.
+                boolean resubmitted = STATUS_RETURNED.equalsIgnoreCase(currentStatus);
+
                 if (!STATUS_DRAFT.equalsIgnoreCase(currentStatus)
                                 && !STATUS_RETURNED.equalsIgnoreCase(currentStatus)) {
 
@@ -734,6 +737,12 @@ public class VisitRegistrationService {
 
                 // 13. Lưu hồ sơ.
                 VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
+
+                // 14. Gửi thông báo cho đầu mối trực ban phụ trách.
+                notificationService.notifyRegistrationSubmitted(
+                                savedRegistration,
+                                currentUser,
+                                resubmitted);
 
                 return toResponse(savedRegistration);
         }
@@ -864,7 +873,10 @@ public class VisitRegistrationService {
                 registration.setQrToken(null);
 
                 VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
-
+                notificationService.notifyRegistrationReturned(
+                                savedRegistration,
+                                currentUser,
+                                reason.trim());
                 return toResponse(savedRegistration);
         }
 
@@ -921,7 +933,10 @@ public class VisitRegistrationService {
 
                 // 9. Lưu hồ sơ.
                 VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
-
+                notificationService.notifyRegistrationVerified(
+                                savedRegistration,
+                                currentUser,
+                                verificationNotes);
                 return toResponse(savedRegistration);
         }
 
@@ -991,7 +1006,10 @@ public class VisitRegistrationService {
 
                 // 11. Lưu hồ sơ.
                 VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
-
+                notificationService.notifyRegistrationApproved(
+                                savedRegistration,
+                                currentUser,
+                                approvalNotes);
                 return toResponse(savedRegistration);
         }
 
@@ -1055,7 +1073,10 @@ public class VisitRegistrationService {
 
                 // 9. Lưu hồ sơ.
                 VisitRegistration savedRegistration = registrationRepository.saveAndFlush(registration);
-
+                notificationService.notifyRegistrationRejected(
+                                savedRegistration,
+                                currentUser,
+                                reason.trim());
                 return toResponse(savedRegistration);
         }
 

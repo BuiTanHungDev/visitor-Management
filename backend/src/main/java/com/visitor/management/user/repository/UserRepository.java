@@ -1,3 +1,4 @@
+
 package com.visitor.management.user.repository;
 
 import com.visitor.management.user.entity.User;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -56,6 +58,24 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Page<User> findUsersByRoleCode(
             @Param("roleCode") String roleCode,
             Pageable pageable
+    );
+
+    /**
+     * Lấy các tài khoản đang hoạt động theo vai trò.
+     */
+    @Query("""
+            SELECT DISTINCT u
+            FROM User u
+            WHERE u.status = 'ACTIVE'
+              AND EXISTS (
+                  SELECT ur.id
+                  FROM UserRole ur
+                  WHERE ur.user = u
+                    AND ur.role.code = :roleCode
+              )
+            """)
+    List<User> findActiveUsersByRoleCode(
+            @Param("roleCode") String roleCode
     );
 
     /**

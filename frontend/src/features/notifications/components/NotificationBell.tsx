@@ -29,6 +29,14 @@ function formatNotificationTime(value: string) {
   }).format(date)
 }
 
+// Những thông báo kết quả được gửi riêng cho thân nhân đăng ký.
+const REGISTRANT_RESULT_TYPES = new Set([
+  'VISIT_REGISTRATION_RETURNED',
+  'VISIT_REGISTRATION_VERIFIED',
+  'VISIT_REGISTRATION_APPROVED',
+  'VISIT_REGISTRATION_REJECTED',
+])
+
 function NotificationBell() {
   const navigate = useNavigate()
   const { user } = useAuth()
@@ -77,14 +85,14 @@ function NotificationBell() {
   const handleMarkAsRead = async (item: NotificationItem) => {
     if (item.read || processingId) return
 
-    setProcessingId(item.recipientId)
+    setProcessingId(item.id)
 
     try {
-      await notificationService.markAsRead(item.recipientId)
+      await notificationService.markAsRead(item.id)
 
       setNotifications((current) =>
         current.map((notification) =>
-          notification.recipientId === item.recipientId
+          notification.id === item.id
             ? {
                 ...notification,
                 read: true,
@@ -127,6 +135,8 @@ function NotificationBell() {
   }
 
   const handleOpenNotification = async (item: NotificationItem) => {
+    if (processingId) return
+
     if (!item.read) {
       await handleMarkAsRead(item)
     }
@@ -134,18 +144,28 @@ function NotificationBell() {
     setIsOpen(false)
 
     if (
-      item.referenceType === 'VISIT_REGISTRATION' &&
-      item.referenceId
+      item.referenceType !== 'VISIT_REGISTRATION' ||
+      !item.referenceId
     ) {
-      const canReview =
-        user?.permissions.includes('REGISTRATION_REVIEW') ||
-        user?.permissions.includes('REGISTRATION_APPROVE')
+      return
+    }
 
-      if (canReview) {
-        navigate(`/registrations/review/${item.referenceId}`)
-      } else {
-        navigate(`/registrations/${item.referenceId}`)
-      }
+    // Thông báo kết quả luôn mở trang chi tiết của thân nhân,
+    // kể cả khi tài khoản hiện tại có quyền duyệt.
+    if (REGISTRANT_RESULT_TYPES.has(item.notificationType)) {
+      navigate(`/registrations/${item.referenceId}`)
+      return
+    }
+
+    // Thông báo hồ sơ mới/gửi lại dành cho cán bộ xử lý.
+    const canReview =
+      user?.permissions?.includes('REGISTRATION_REVIEW') ||
+      user?.permissions?.includes('APPROVAL_APPROVE')
+
+    if (canReview) {
+      navigate(`/registrations/review/${item.referenceId}`)
+    } else {
+      navigate(`/registrations/${item.referenceId}`)
     }
   }
 
@@ -238,10 +258,10 @@ function NotificationBell() {
               ) : (
                 notifications.map((item) => (
                   <button
-                    key={item.recipientId}
+                    key={item.id}
                     type="button"
                     onClick={() => void handleOpenNotification(item)}
-                    disabled={processingId === item.recipientId}
+                    disabled={processingId === item.id}
                     className={[
                       'flex w-full gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50',
                       item.read ? 'bg-white' : 'bg-blue-50/60',
