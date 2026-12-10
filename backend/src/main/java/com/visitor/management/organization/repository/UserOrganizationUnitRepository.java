@@ -41,4 +41,5 @@ public interface UserOrganizationUnitRepository
             UUID organizationUnitId,
             String status
     );
+    boolean existsByOrganizationUnit_Id(UUID organizationUnitId);
 }

@@ -36,4 +36,5 @@ public interface OrganizationUnitRepository
             String unitCode,
             UUID id
     );
+    boolean existsByParentUnit_Id(UUID parentUnitId);
 }

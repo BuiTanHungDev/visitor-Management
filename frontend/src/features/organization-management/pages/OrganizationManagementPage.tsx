@@ -15,9 +15,10 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Trash2,
   X,
 } from 'lucide-react'
-
+import { createPortal } from 'react-dom'
 import { useAuth } from '../../auth/context/AuthContext'
 import organizationManagementService from '../services/organizationManagementService'
 
@@ -65,18 +66,24 @@ function flattenTree(
   ])
 }
 
-function getAllowedTypes(parentType: string | null): OrganizationUnitType[] {
+function getAllowedTypes(
+  parentType: string | null,
+): OrganizationUnitType[] {
   if (!parentType) return ['REGIMENT']
 
   switch (parentType) {
     case 'REGIMENT':
       return ['BATTALION', 'COMPANY']
+
     case 'BATTALION':
       return ['COMPANY', 'PLATOON']
+
     case 'COMPANY':
-      return ['PLATOON']
+      return ['PLATOON', 'SQUAD']
+
     case 'PLATOON':
       return ['SQUAD', 'GUN_CREW']
+
     default:
       return []
   }
@@ -105,6 +112,8 @@ interface UnitTreeItemProps {
   onEdit: (unit: OrganizationUnitManagementTreeNode) => void
   onActivate: (unit: OrganizationUnitManagementTreeNode) => void
   onDeactivate: (unit: OrganizationUnitManagementTreeNode) => void
+  onDelete: (unit: OrganizationUnitManagementTreeNode) => void
+  deletingId: string | null
 }
 
 function UnitTreeItem({
@@ -112,10 +121,12 @@ function UnitTreeItem({
   level,
   canCreate,
   canUpdate,
+  deletingId,
   onCreateChild,
   onEdit,
   onActivate,
   onDeactivate,
+  onDelete,
 }: UnitTreeItemProps) {
   const [expanded, setExpanded] = useState(true)
   const hasChildren = unit.children.length > 0
@@ -237,7 +248,22 @@ function UnitTreeItem({
                 >
                   <RotateCcw size={17} />
                 </button>
+
               )}
+              <button
+                type="button"
+                onClick={() => onDelete(unit)}
+                disabled={deletingId === unit.unitId}
+                title="Xóa vĩnh viễn"
+                aria-label="Xóa vĩnh viễn"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {deletingId === unit.unitId ? (
+                  <RefreshCw size={16} className="animate-spin" />
+                ) : (
+                  <Trash2 size={16} />
+                )}
+              </button>
             </>
           )}
         </div>
@@ -256,6 +282,8 @@ function UnitTreeItem({
               onEdit={onEdit}
               onActivate={onActivate}
               onDeactivate={onDeactivate}
+              onDelete={onDelete}
+              deletingId={deletingId}
             />
           ))}
         </div>
@@ -282,6 +310,18 @@ function OrganizationManagementPage() {
 
   const [formMode, setFormMode] = useState<FormMode | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  useEffect(() => {
+    if (!formMode) return
+
+    const previousOverflow = document.body.style.overflow
+
+    document.body.style.overflow = 'hidden'
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [formMode])
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [form, setForm] = useState<UnitFormState>(EMPTY_FORM)
 
   const flatUnits = useMemo(() => flattenTree(units), [units])
@@ -446,7 +486,37 @@ function OrganizationManagementPage() {
       setError(getErrorMessage(err))
     }
   }
+  const handleDelete = async (
+    unit: OrganizationUnitManagementTreeNode,
+  ) => {
+    const confirmed = window.confirm(
+      `CẢNH BÁO: Bạn đang thực hiện XÓA VĨNH VIỄN đơn vị.\n\n` +
+      `Tên đơn vị: ${unit.unitName}\n` +
+      `Mã đơn vị: ${unit.unitCode}\n\n` +
+      `Dữ liệu sẽ không thể khôi phục bằng chức năng kích hoạt lại.\n\n` +
+      `Bạn có chắc chắn muốn tiếp tục?`,
+    )
 
+    if (!confirmed) {
+      return
+    }
+
+    setError('')
+    setSuccess('')
+    setDeletingId(unit.unitId)
+
+    try {
+      await organizationManagementService.delete(unit.unitId)
+
+      setSuccess(`Đã xóa vĩnh viễn đơn vị ${unit.unitName}.`)
+
+      await loadTree()
+    } catch (err) {
+      setError(getErrorMessage(err))
+    } finally {
+      setDeletingId(null)
+    }
+  }
   const activeCount = flatUnits.filter(
     (item) => item.unit.status === 'ACTIVE',
   ).length
@@ -530,155 +600,182 @@ function OrganizationManagementPage() {
         </div>
       )}
 
-      {formMode && (
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-blue-200 bg-white p-4 shadow-sm sm:p-5"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-              {formMode === 'create' ? 'Thêm đơn vị mới' : 'Chỉnh sửa đơn vị'}
-            </h2>
-            <button
-              type="button"
-              onClick={closeForm}
-              aria-label="Đóng biểu mẫu"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+
+
+      {formMode &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/50 p-3 backdrop-blur-[2px] sm:p-5"
+            onClick={closeForm}
+          >
+            <form
+              onSubmit={handleSubmit}
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="organization-form-title"
+              className="w-full max-w-5xl space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:p-6"
+              style={{ maxHeight: 'calc(100dvh - 2rem)' }}
             >
-              <X size={19} />
-            </button>
-          </div>
+              {/* Tiêu đề */}
+              <div className="flex items-center justify-between gap-3">
+                <h2
+                  id="organization-form-title"
+                  className="text-base font-semibold text-slate-900 sm:text-lg"
+                >
+                  {formMode === 'create'
+                    ? 'Thêm đơn vị mới'
+                    : 'Chỉnh sửa đơn vị'}
+                </h2>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:gap-4 md:grid-cols-2">
-            <div className="min-w-0">
-              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
-                Đơn vị cấp trên
-              </label>
-              <select
-                value={form.parentUnitId}
-                onChange={(event) => handleParentChange(event.target.value)}
-                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
-              >
-                <option value="">Không có (đơn vị gốc)</option>
-                {flatUnits
-                  .filter(
-                    ({ unit }) =>
-                      unit.status === 'ACTIVE' &&
-                      unit.unitId !== editingId &&
-                      !['SQUAD', 'GUN_CREW', 'UNIT'].includes(unit.unitType),
-                  )
-                  .map(({ unit, level }) => (
-                    <option key={unit.unitId} value={unit.unitId}>
-                      {'— '.repeat(level)}
-                      {unit.unitName} ({unit.unitCode})
-                    </option>
-                  ))}
-              </select>
-            </div>
+                <button
+                  type="button"
+                  onClick={closeForm}
+                  aria-label="Đóng biểu mẫu"
+                  className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+                >
+                  <X size={20} />
+                </button>
+              </div>
 
-            <div className="min-w-0">
-              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
-                Loại đơn vị
-              </label>
-              <select
-                value={form.unitType}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    unitType: event.target.value as OrganizationUnitType,
-                  }))
-                }
-                className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
-              >
-                {formMode === 'edit' && form.unitType === 'UNIT' && (
-                  <option value="UNIT">Đơn vị cũ (UNIT)</option>
-                )}
-                {allowedTypes.map((type) => (
-                  <option key={type} value={type}>
-                    {TYPE_LABELS[type]}
-                  </option>
-                ))}
-              </select>
-            </div>
+              {/* Nội dung biểu mẫu */}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Đơn vị cấp trên
+                  </label>
+                  <select
+                    value={form.parentUnitId}
+                    onChange={(event) => handleParentChange(event.target.value)}
+                    className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    <option value="">Không có (đơn vị gốc)</option>
+                    {flatUnits
+                      .filter(
+                        ({ unit }) =>
+                          unit.status === 'ACTIVE' &&
+                          unit.unitId !== editingId &&
+                          !['SQUAD', 'GUN_CREW', 'UNIT'].includes(unit.unitType),
+                      )
+                      .map(({ unit, level }) => (
+                        <option key={unit.unitId} value={unit.unitId}>
+                          {'— '.repeat(level)}
+                          {unit.unitName} ({unit.unitCode})
+                        </option>
+                      ))}
+                  </select>
+                </div>
 
-            <div className="min-w-0">
-              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
-                Mã viết tắt / ký hiệu đơn vị{' '}
-                <span className="text-red-500">*</span>
-              </label>
-              <input
-                value={form.unitCode}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    unitCode: event.target.value,
-                  }))
-                }
-                maxLength={50}
-                required
-                placeholder="Ví dụ: e95, d7, c5, b1, kđ 1..."
-                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
-              />
-            </div>
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Loại đơn vị
+                  </label>
+                  <select
+                    value={form.unitType}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        unitType: event.target.value as OrganizationUnitType,
+                      }))
+                    }
+                    className="w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  >
+                    {formMode === 'edit' && form.unitType === 'UNIT' && (
+                      <option value="UNIT">Đơn vị cũ (UNIT)</option>
+                    )}
+                    {allowedTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {TYPE_LABELS[type]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="min-w-0">
-              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
-                Tên đơn vị <span className="text-red-500">*</span>
-              </label>
-              <input
-                value={form.unitName}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    unitName: event.target.value,
-                  }))
-                }
-                maxLength={150}
-                required
-                placeholder="Nhập tên đơn vị"
-                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
-              />
-            </div>
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Mã viết tắt / ký hiệu đơn vị
+                    <span className="ml-1 text-red-500">*</span>
+                  </label>
+                  <input
+                    value={form.unitCode}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        unitCode: event.target.value,
+                      }))
+                    }
+                    maxLength={50}
+                    required
+                    placeholder="Ví dụ: e95, d7, c5, b1, kđ 1..."
+                    className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
 
-            <div className="min-w-0 md:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-700 sm:text-sm">
-                Mô tả
-              </label>
-              <textarea
-                value={form.description}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    description: event.target.value,
-                  }))
-                }
-                maxLength={255}
-                rows={2}
-                placeholder="Thông tin mô tả (không bắt buộc)"
-                className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:py-2"
-              />
-            </div>
-          </div>
+                <div className="min-w-0">
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Tên đơn vị
+                    <span className="ml-1 text-red-500">*</span>
+                  </label>
+                  <input
+                    value={form.unitName}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        unitName: event.target.value,
+                      }))
+                    }
+                    maxLength={150}
+                    required
+                    placeholder="Nhập tên đơn vị"
+                    className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
 
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={closeForm}
-              className="min-h-[42px] w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 sm:w-auto"
-            >
-              <Save size={16} />
-              <span>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</span>
-            </button>
-          </div>
-        </form>
-      )}
+                <div className="min-w-0 md:col-span-2">
+                  <label className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Mô tả
+                  </label>
+                  <textarea
+                    value={form.description}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        description: event.target.value,
+                      }))
+                    }
+                    maxLength={255}
+                    rows={3}
+                    placeholder="Thông tin mô tả (không bắt buộc)"
+                    className="w-full min-w-0 resize-y rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              {/* Nút thao tác */}
+              <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeForm}
+                  className="min-h-[42px] w-full rounded-lg border border-slate-300 px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 sm:w-auto"
+                >
+                  Hủy
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                >
+                  <Save size={16} />
+                  <span>{saving ? 'Đang lưu...' : 'Lưu thông tin'}</span>
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
+
+
 
       <section className="rounded-xl border border-slate-200 bg-white p-3.5 sm:p-5">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mb-4">
@@ -716,6 +813,8 @@ function OrganizationManagementPage() {
                 onEdit={openEditForm}
                 onActivate={(item) => void handleActivate(item)}
                 onDeactivate={(item) => void handleDeactivate(item)}
+                onDelete={(item) => void handleDelete(item)}
+                deletingId={deletingId}
               />
             ))}
           </div>

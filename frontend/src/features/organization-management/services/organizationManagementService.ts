@@ -70,6 +70,16 @@ const organizationManagementService = {
 
     return response.data
   },
+
+  /**
+   * Xóa vật lý đơn vị.
+   * Backend sẽ từ chối nếu đơn vị còn dữ liệu tham chiếu.
+   */
+  async delete(id: string): Promise<void> {
+    await axiosClient.delete<void>(
+      API_ENDPOINTS.ORGANIZATION_UNIT.DELETE(id),
+    )
+  },
 }
 
 export default organizationManagementService

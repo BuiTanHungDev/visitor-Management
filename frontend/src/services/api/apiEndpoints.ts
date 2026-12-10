@@ -39,6 +39,7 @@ const API_ENDPOINTS = {
     MANAGEMENT_TREE: '/organization-units/management-tree',
     CREATE: '/organization-units',
     UPDATE: (id: string) => `/organization-units/${id}`,
+    DELETE: (id: string) => `/organization-units/${id}`,
     ACTIVATE: (id: string) => `/organization-units/${id}/activate`,
     DEACTIVATE: (id: string) => `/organization-units/${id}/deactivate`,
   },
@@ -73,6 +74,7 @@ const API_ENDPOINTS = {
     CHECK_IN: (registrationId: string) =>
       `/gate/registrations/${registrationId}/attendance/check-in`,
   },
+
 
 }
 
