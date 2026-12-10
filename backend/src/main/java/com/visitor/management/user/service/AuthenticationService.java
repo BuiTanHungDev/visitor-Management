@@ -1,6 +1,7 @@
 
 package com.visitor.management.user.service;
 
+import com.visitor.management.security.service.AuthSessionService;
 import com.visitor.management.security.service.JwtService;
 import com.visitor.management.user.dto.CurrentUserResponse;
 import com.visitor.management.user.dto.LoginRequest;
@@ -19,6 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +32,7 @@ public class AuthenticationService {
         private final VisitorRepository visitorRepository;
         private final PasswordEncoder passwordEncoder;
         private final JwtService jwtService;
+        private final AuthSessionService authSessionService;
 
         @Transactional
         public LoginResponse authenticate(LoginRequest request) {
@@ -54,8 +58,13 @@ public class AuthenticationService {
 
                 User authenticatedUser = userRepository.save(user);
 
+                // Tạo phiên đăng nhập trước khi cấp Access Token.
+                AuthSessionService.CreatedSession session = authSessionService.createSession(authenticatedUser.getId());
+
+                // Access Token được gắn với Session ID.
                 String accessToken = jwtService.generateAccessToken(
-                                authenticatedUser);
+                                authenticatedUser,
+                                session.sessionId());
 
                 return LoginResponse.builder()
                                 .userId(authenticatedUser.getId())
@@ -67,13 +76,10 @@ public class AuthenticationService {
                                 .accessToken(accessToken)
                                 .tokenType("Bearer")
                                 .expiresIn(jwtService.getExpirationSeconds())
+                                .refreshToken(session.refreshToken())
                                 .build();
         }
 
-        /**
-         * Lấy thông tin người dùng đang đăng nhập,
-         * bao gồm visitorId nếu tài khoản có hồ sơ thân nhân.
-         */
         public CurrentUserResponse getCurrentUser(User user) {
 
                 UUID visitorId = visitorRepository.findByUserId(user.getId())
@@ -87,7 +93,8 @@ public class AuthenticationService {
 
                 String normalizedIdentifier = identifier.trim();
 
-                String normalizedEmail = normalizedIdentifier.toLowerCase(Locale.ROOT);
+                String normalizedEmail = normalizedIdentifier
+                                .toLowerCase(Locale.ROOT);
 
                 return userRepository.findByUsernameIgnoreCase(normalizedIdentifier)
                                 .or(() -> userRepository.findByEmailIgnoreCase(normalizedEmail))
@@ -95,4 +102,35 @@ public class AuthenticationService {
                                 .orElseThrow(() -> new BadCredentialsException(
                                                 "Tên đăng nhập, email hoặc số điện thoại không chính xác"));
         }
+
+        @Transactional
+        public RefreshedAuthentication refresh(String refreshToken) {
+
+                AuthSessionService.RotatedSession rotatedSession = authSessionService.rotateRefreshToken(refreshToken);
+
+                if (rotatedSession == null) {
+                        throw new BadCredentialsException(
+                                        "Refresh Token không hợp lệ hoặc phiên đăng nhập đã hết hạn");
+                }
+
+                User user = userRepository.findById(rotatedSession.userId())
+                                .orElseThrow(() -> new BadCredentialsException(
+                                                "Tài khoản không còn tồn tại"));
+
+                String accessToken = jwtService.generateAccessToken(
+                                user,
+                                rotatedSession.sessionId());
+
+                return new RefreshedAuthentication(
+                                accessToken,
+                                rotatedSession.refreshToken(),
+                                jwtService.getExpirationSeconds());
+        }
+
+        public record RefreshedAuthentication(
+                        String accessToken,
+                        String refreshToken,
+                        long expiresIn) {
+        }
+
 }

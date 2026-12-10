@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+
 import java.time.Instant;
 import java.util.Date;
 import java.util.UUID;
@@ -31,7 +32,8 @@ public class JwtService {
 
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException(
-                    "JWT Secret phải có tối thiểu 256 bit (32 byte)");
+                    "JWT Secret phải có tối thiểu 256 bit (32 byte)"
+            );
         }
 
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
@@ -39,8 +41,31 @@ public class JwtService {
     }
 
     /**
-     * Tạo Access Token cho người dùng.
+     * Tạo Access Token gắn với một phiên đăng nhập cụ thể.
      */
+    public String generateAccessToken(User user, UUID sessionId) {
+
+        Instant now = Instant.now();
+        Instant expiration = now.plusMillis(expirationMs);
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject(user.getId().toString())
+                .claim("username", user.getUsername())
+                .claim("sid", sessionId.toString())
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(expiration))
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    /**
+     * Tạm giữ phương thức cũ để tránh ảnh hưởng các vị trí
+     * đang sử dụng trong quá trình chuyển đổi.
+     *
+     * Sẽ không sử dụng phương thức này cho luồng đăng nhập mới.
+     */
+    @Deprecated
     public String generateAccessToken(User user) {
 
         Instant now = Instant.now();
@@ -56,27 +81,34 @@ public class JwtService {
                 .compact();
     }
 
-    /**
-     * Đọc thông tin người dùng từ Token.
-     */
     public UUID extractUserId(String token) {
-
         String subject = extractAllClaims(token).getSubject();
-
         return UUID.fromString(subject);
     }
 
-    /**
-     * Lấy username từ Token.
-     */
     public String extractUsername(String token) {
-
         return extractAllClaims(token).get("username", String.class);
     }
 
     /**
-     * Lấy JWT ID (jti) từ Token.
+     * Lấy Session ID từ claim sid.
      */
+    public UUID extractSessionId(String token) {
+
+        String sessionId = extractAllClaims(token)
+                .get("sid", String.class);
+
+        if (sessionId == null || sessionId.isBlank()) {
+            throw new JwtException("JWT không có Session ID");
+        }
+
+        try {
+            return UUID.fromString(sessionId);
+        } catch (IllegalArgumentException exception) {
+            throw new JwtException("Session ID không hợp lệ", exception);
+        }
+    }
+
     public UUID extractJti(String token) {
 
         String jti = extractAllClaims(token).getId();
@@ -88,9 +120,6 @@ public class JwtService {
         return UUID.fromString(jti);
     }
 
-    /**
-     * Lấy thời điểm hết hạn của Token.
-     */
     public Instant extractExpiration(String token) {
 
         Date expiration = extractAllClaims(token).getExpiration();
@@ -98,9 +127,6 @@ public class JwtService {
         return expiration.toInstant();
     }
 
-    /**
-     * Kiểm tra tính hợp lệ của Token.
-     */
     public boolean isTokenValid(String token, UUID expectedUserId) {
 
         try {
@@ -113,9 +139,6 @@ public class JwtService {
         }
     }
 
-    /**
-     * Giải mã và xác minh chữ ký Token.
-     */
     private Claims extractAllClaims(String token) {
 
         return Jwts.parser()

@@ -7,6 +7,9 @@ const API_ENDPOINTS = {
     UPDATE_PROFILE: '/auth/me',
     CHANGE_PASSWORD: '/auth/change-password',
     LOGOUT: '/auth/logout',
+    // Quản lý phiên đăng nhập.
+    REFRESH: '/auth/refresh',
+    ACTIVITY: '/auth/activity',
   },
 
   REGISTRATION: {

@@ -1,6 +1,8 @@
 
 package com.visitor.management.user.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import lombok.Builder;
 import lombok.Getter;
 
@@ -28,4 +30,7 @@ public class LoginResponse {
     private String tokenType;
 
     private long expiresIn;
+
+    @JsonIgnore
+    private String refreshToken;
 }

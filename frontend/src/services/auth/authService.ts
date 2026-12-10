@@ -79,6 +79,33 @@ const authService = {
       sessionStorage.removeItem('accessToken')
     }
   },
+  /**
+ * Xin Access Token mới bằng HttpOnly Refresh Token Cookie.
+ */
+  async refresh(): Promise<{
+    accessToken: string
+    tokenType: string
+    expiresIn: number
+  }> {
+    const response = await axiosClient.post<{
+      accessToken: string
+      tokenType: string
+      expiresIn: number
+    }>(API_ENDPOINTS.AUTH.REFRESH)
+
+    const accessToken = response.data.accessToken
+
+    sessionStorage.setItem('accessToken', accessToken)
+
+    return response.data
+  },
+
+  /**
+   * Ghi nhận hoạt động thực tế của người dùng.
+   */
+  async recordActivity(): Promise<void> {
+    await axiosClient.post(API_ENDPOINTS.AUTH.ACTIVITY)
+  },
 }
 
 export default authService
