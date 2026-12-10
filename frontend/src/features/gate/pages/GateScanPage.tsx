@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   LoaderCircle,
+  LogOut,
   RefreshCw,
   ScanLine,
   ShieldCheck,
@@ -100,6 +101,7 @@ function GateScanPage() {
   const [isVerifying, setIsVerifying] = useState(false)
   const [loadingAttendance, setLoadingAttendance] = useState(false)
   const [checkingInId, setCheckingInId] = useState<string | null>(null)
+  const [isCheckingOut, setIsCheckingOut] = useState(false)
 
   const [registration, setRegistration] =
     useState<VerifyQrResponse | null>(null)
@@ -295,14 +297,79 @@ function GateScanPage() {
       (item) => item.participantId === participantId,
     )
 
-  const checkedInCount = attendance.filter(
+  // Chỉ tính những thân nhân đang ACTIVE vào quy trình Check-in/Checkout.
+  const activeParticipants =
+    registration?.participants?.filter(
+      (participant) => participant.status === 'ACTIVE',
+    ) ?? []
+
+  const activeAttendance = activeParticipants
+    .map((participant) =>
+      attendance.find(
+        (item) => item.participantId === participant.participantId,
+      ),
+    )
+    .filter(
+      (item): item is AttendanceResponse => item !== undefined,
+    )
+
+  const checkedInCount = activeAttendance.filter(
     (item) =>
       item.status === 'CHECKED_IN' ||
       item.status === 'COMPLETED',
   ).length
 
-  const totalParticipants = registration?.participants?.length ?? 0
+  const completedCount = activeAttendance.filter(
+    (item) => item.status === 'COMPLETED',
+  ).length
 
+  const totalParticipants = activeParticipants.length
+
+  const canCheckout =
+    totalParticipants > 0 &&
+    !loadingAttendance &&
+    !isCheckingOut &&
+    attendance.length >= totalParticipants &&
+    activeAttendance.length === totalParticipants &&
+    activeAttendance.every((item) => item.status === 'CHECKED_IN')
+
+  const isCheckoutCompleted =
+    totalParticipants > 0 &&
+    activeAttendance.length === totalParticipants &&
+    activeAttendance.every((item) => item.status === 'COMPLETED')
+
+
+  const handleCheckout = async () => {
+    if (!registration?.registrationId || !canCheckout || isCheckingOut) {
+      return
+    }
+
+    const confirmed = window.confirm(
+      `Xác nhận Checkout toàn bộ ${activeParticipants.length} thân nhân của đăng ký ${registration.registrationCode || ''}?`,
+    )
+
+    if (!confirmed) return
+
+    setIsCheckingOut(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      const result = await gateService.checkoutRegistration(
+        registration.registrationId,
+      )
+
+      setAttendance(result)
+      setSuccessMessage(
+        `Đã Checkout thành công toàn bộ ${result.length} thân nhân.`,
+      )
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error))
+      await loadAttendance(registration.registrationId)
+    } finally {
+      setIsCheckingOut(false)
+    }
+  }
   return (
     <div className="mx-auto max-w-6xl space-y-4 sm:space-y-6">
       <div>
@@ -528,22 +595,45 @@ function GateScanPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (registration.registrationId) {
-                  void loadAttendance(registration.registrationId)
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <button
+                type="button"
+                onClick={() => {
+                  if (registration.registrationId) {
+                    void loadAttendance(registration.registrationId)
+                  }
+                }}
+                disabled={loadingAttendance || isCheckingOut}
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                <RefreshCw
+                  size={16}
+                  className={loadingAttendance ? 'animate-spin' : ''}
+                />
+                Làm mới
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCheckout()}
+                disabled={!canCheckout || checkingInId !== null}
+                title={
+                  isCheckoutCompleted
+                    ? 'Toàn bộ thân nhân đã Checkout'
+                    : canCheckout
+                      ? 'Checkout toàn bộ thân nhân đã Check-in'
+                      : 'Chỉ có thể Checkout khi tất cả thân nhân ACTIVE đã Check-in'
                 }
-              }}
-              disabled={loadingAttendance}
-              className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 sm:w-auto"
-            >
-              <RefreshCw
-                size={16}
-                className={loadingAttendance ? 'animate-spin' : ''}
-              />
-              Làm mới
-            </button>
+                className="inline-flex min-h-[38px] w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {isCheckingOut ? (
+                  <LoaderCircle size={16} className="animate-spin" />
+                ) : (
+                  <LogOut size={16} />
+                )}
+                {isCheckingOut ? 'Đang Checkout...' : 'Checkout cả nhóm'}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2 border-b border-slate-100 bg-slate-50 p-3 sm:gap-3 sm:p-4">
@@ -567,12 +657,28 @@ function GateScanPage() {
 
             <div className="rounded-lg bg-white p-2.5 sm:bg-transparent sm:p-0">
               <p className="text-[11px] text-slate-500 sm:text-xs">
-                Chưa check-in
+                Đã Checkout
               </p>
-              <p className="mt-1 text-lg font-bold text-amber-600 sm:text-xl">
-                {Math.max(0, totalParticipants - checkedInCount)}
+              <p className="mt-1 text-lg font-bold text-blue-700 sm:text-xl">
+                {completedCount}
               </p>
             </div>
+          </div>
+
+          <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
+            {isCheckoutCompleted ? (
+              <p className="text-sm font-medium text-blue-700">
+                Toàn bộ thân nhân ACTIVE đã Checkout hoàn tất.
+              </p>
+            ) : canCheckout ? (
+              <p className="text-sm font-medium text-green-700">
+                Tất cả thân nhân ACTIVE đã Check-in. Có thể Checkout cả nhóm.
+              </p>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Còn {Math.max(0, totalParticipants - checkedInCount)} thân nhân ACTIVE chưa Check-in.
+              </p>
+            )}
           </div>
 
           {loadingAttendance ? (
@@ -582,7 +688,7 @@ function GateScanPage() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {registration.participants.map((participant) => {
+              {activeParticipants.map((participant) => {
                 const record = getParticipantAttendance(
                   participant.participantId,
                 )
@@ -667,7 +773,7 @@ function GateScanPage() {
                         <button
                           type="button"
                           onClick={() => void handleCheckIn(participant)}
-                          disabled={isProcessing || checkingInId !== null}
+                          disabled={isProcessing || checkingInId !== null || isCheckingOut || isCheckoutCompleted}
                           className="inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {isProcessing ? (
@@ -693,7 +799,7 @@ function GateScanPage() {
                 )
               })}
 
-              {registration.participants.length === 0 && (
+              {activeParticipants.length === 0 && (
                 <p className="p-8 text-center text-xs text-slate-500 sm:text-sm">
                   Đăng ký chưa có người tham gia.
                 </p>

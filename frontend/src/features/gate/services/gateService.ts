@@ -48,6 +48,18 @@ const gateService = {
 
     return response.data
   },
+  /**
+ * Checkout toàn bộ thân nhân của một đăng ký.
+ */
+  async checkoutRegistration(
+    registrationId: string,
+  ): Promise<AttendanceResponse[]> {
+    const response = await axiosClient.post<AttendanceResponse[]>(
+      API_ENDPOINTS.GATE.CHECKOUT(registrationId),
+    )
+
+    return response.data
+  },
 }
 
 export default gateService

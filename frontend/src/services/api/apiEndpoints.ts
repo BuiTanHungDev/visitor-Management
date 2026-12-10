@@ -72,10 +72,15 @@ const API_ENDPOINTS = {
 
   GATE: {
     VERIFY_QR: '/gate/verify-qr',
+
     ATTENDANCE: (registrationId: string) =>
       `/gate/registrations/${registrationId}/attendance`,
+
     CHECK_IN: (registrationId: string) =>
       `/gate/registrations/${registrationId}/attendance/check-in`,
+
+    CHECKOUT: (registrationId: string) =>
+  `/gate/registrations/${registrationId}/checkout`,
   },
 
 

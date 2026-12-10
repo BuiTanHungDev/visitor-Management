@@ -61,18 +61,21 @@ public class GateAttendanceController {
     }
 
     /**
-     * Cán bộ cổng chính xác nhận thân nhân đã thực sự ra khỏi cổng.
+     * Cán bộ cổng chính Checkout toàn bộ nhóm thân nhân.
      *
-     * Chỉ cho phép khi cán bộ đơn vị đã xác nhận rời đơn vị.
+     * Chỉ thành công khi tất cả người tham gia còn hiệu lực
+     * đều đã Check-in và đang ở trạng thái CHECKED_IN.
      */
-    @PostMapping("/attendances/{attendanceId}/confirm-exit")
+    @PostMapping("/registrations/{registrationId}/checkout")
     @PreAuthorize("hasAuthority('GATE_EXIT_CONFIRM')")
-    public ResponseEntity<AttendanceResponse> confirmGateExit(
-            @PathVariable UUID attendanceId
+    public ResponseEntity<List<AttendanceResponse>> checkoutRegistration(
+            @PathVariable UUID registrationId
     ) {
 
-        AttendanceResponse response =
-                attendanceService.confirmGateExit(attendanceId);
+        List<AttendanceResponse> response =
+                attendanceService.checkoutRegistration(
+                        registrationId
+                );
 
         return ResponseEntity.ok(response);
     }

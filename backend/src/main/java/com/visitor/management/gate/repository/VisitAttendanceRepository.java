@@ -1,10 +1,15 @@
 
 package com.visitor.management.gate.repository;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import com.visitor.management.gate.entity.VisitAttendance;
+
+import jakarta.persistence.LockModeType;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
@@ -37,5 +42,20 @@ public interface VisitAttendanceRepository
     List<VisitAttendance> findByRegistration_IdAndStatusOrderByCheckedInAtAsc(
             UUID registrationId,
             String status
+    );
+
+    /**
+     * Lấy và khóa các bản ghi điểm danh của một lượt đăng ký
+     * trong quá trình Checkout toàn nhóm.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+            SELECT attendance
+            FROM VisitAttendance attendance
+            WHERE attendance.registration.id = :registrationId
+            ORDER BY attendance.checkedInAt ASC
+            """)
+    List<VisitAttendance> findByRegistrationIdForCheckout(
+            @Param("registrationId") UUID registrationId
     );
 }

@@ -1,4 +1,3 @@
-
 package com.visitor.management.gate.service;
 
 import com.visitor.management.common.security.CurrentUserService;
@@ -6,6 +5,7 @@ import com.visitor.management.gate.dto.AttendanceResponse;
 import com.visitor.management.gate.dto.CheckInRequest;
 import com.visitor.management.gate.entity.VisitAttendance;
 import com.visitor.management.gate.repository.VisitAttendanceRepository;
+import com.visitor.management.notification.service.NotificationService;
 import com.visitor.management.registration.entity.RegistrationParticipant;
 import com.visitor.management.registration.entity.VisitRegistration;
 import com.visitor.management.registration.repository.RegistrationParticipantRepository;
@@ -34,6 +34,8 @@ public class VisitAttendanceService {
 
     private static final String STATUS_APPROVED = "APPROVED";
     private static final String STATUS_ACTIVE = "ACTIVE";
+    private static final String STATUS_CHECKED_IN = "CHECKED_IN";
+    private static final String STATUS_COMPLETED = "COMPLETED";
 
     private static final ZoneId VIETNAM_ZONE =
             ZoneId.of("Asia/Ho_Chi_Minh");
@@ -42,6 +44,7 @@ public class VisitAttendanceService {
     private final VisitRegistrationRepository registrationRepository;
     private final RegistrationParticipantRepository participantRepository;
     private final CurrentUserService currentUserService;
+    private final NotificationService notificationService;
 
     /**
      * Kiểm tra đăng ký đã được phê duyệt.
@@ -68,10 +71,8 @@ public class VisitAttendanceService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Không tìm thấy lượt đăng ký."));
 
-        // Chỉ đăng ký APPROVED mới được điểm danh.
         validateApprovedRegistration(registration);
 
-        // Kiểm tra ngày thăm.
         LocalDate today = LocalDate.now(VIETNAM_ZONE);
 
         if (registration.getVisitDate() == null
@@ -80,7 +81,6 @@ public class VisitAttendanceService {
                     "Không thể điểm danh ngoài ngày đăng ký thăm.");
         }
 
-        // Kiểm tra khung giờ tiếp nhận.
         LocalTime currentTime = LocalTime.now(VIETNAM_ZONE);
 
         LocalTime arrivalTime =
@@ -100,7 +100,6 @@ public class VisitAttendanceService {
                     "Thời điểm hiện tại nằm ngoài khung giờ tiếp nhận.");
         }
 
-        // Kiểm tra người tham gia.
         RegistrationParticipant participant = participantRepository
                 .findById(request.getParticipantId())
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -118,7 +117,6 @@ public class VisitAttendanceService {
                     "Người tham gia không còn hiệu lực.");
         }
 
-        // Không cho phép điểm danh trùng.
         if (attendanceRepository.existsByParticipant_Id(
                 participant.getId())) {
             throw new IllegalStateException(
@@ -131,7 +129,7 @@ public class VisitAttendanceService {
 
         attendance.setRegistration(registration);
         attendance.setParticipant(participant);
-        attendance.setStatus("CHECKED_IN");
+        attendance.setStatus(STATUS_CHECKED_IN);
         attendance.setCheckedInAt(
                 OffsetDateTime.now(VIETNAM_ZONE));
         attendance.setCheckedInBy(currentUser);
@@ -144,41 +142,108 @@ public class VisitAttendanceService {
     }
 
     /**
-     * Cán bộ cổng chính xác nhận thân nhân đã thực sự ra khỏi cổng.
+     * Checkout toàn bộ nhóm thân nhân trong một lượt đăng ký.
      *
-     * CHECKED_IN -> COMPLETED
+     * Chỉ Checkout khi:
+     * - Đăng ký đã APPROVED.
+     * - Có người tham gia còn hiệu lực.
+     * - Tất cả người tham gia còn hiệu lực đều đã CHECKED_IN.
+     *
+     * Nếu thiếu một người hoặc có người đã Checkout,
+     * toàn bộ thao tác bị từ chối.
      */
     @Transactional
-    public AttendanceResponse confirmGateExit(UUID attendanceId) {
+    public List<AttendanceResponse> checkoutRegistration(
+            UUID registrationId) {
 
-        VisitAttendance attendance = findAttendance(attendanceId);
+        VisitRegistration registration = registrationRepository
+                .findById(registrationId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Không tìm thấy lượt đăng ký."));
 
-        if (!"CHECKED_IN".equals(attendance.getStatus())) {
+        validateApprovedRegistration(registration);
+
+        // Lấy danh sách người tham gia còn hiệu lực.
+        List<RegistrationParticipant> activeParticipants =
+                registration.getParticipants()
+                        .stream()
+                        .filter(participant ->
+                                STATUS_ACTIVE.equals(participant.getStatus()))
+                        .toList();
+
+        if (activeParticipants.isEmpty()) {
             throw new IllegalStateException(
-                    "Chỉ được xác nhận ra cổng khi thân nhân đang ở trạng thái CHECKED_IN.");
+                    "Lượt đăng ký không có người tham gia còn hiệu lực.");
+        }
+
+        // Đọc và khóa các bản ghi điểm danh của lượt đăng ký.
+        List<VisitAttendance> attendances =
+                attendanceRepository.findByRegistrationIdForCheckout(
+                        registrationId);
+
+        Map<UUID, VisitAttendance> attendanceMap = new HashMap<>();
+
+        for (VisitAttendance attendance : attendances) {
+            attendanceMap.put(
+                    attendance.getParticipant().getId(),
+                    attendance);
+        }
+
+        // Kiểm tra toàn bộ nhóm trước khi cập nhật bất kỳ bản ghi nào.
+        for (RegistrationParticipant participant : activeParticipants) {
+
+            VisitAttendance attendance =
+                    attendanceMap.get(participant.getId());
+
+            if (attendance == null) {
+                throw new IllegalStateException(
+                        "Chưa thể Checkout: "
+                                + participant.getFullName()
+                                + " chưa được ghi nhận Check-in.");
+            }
+
+            if (!STATUS_CHECKED_IN.equals(attendance.getStatus())) {
+                throw new IllegalStateException(
+                        "Chưa thể Checkout toàn nhóm: "
+                                + participant.getFullName()
+                                + " không ở trạng thái CHECKED_IN.");
+            }
+        }
+
+        // Không chấp nhận bản ghi điểm danh ngoài danh sách người
+        // tham gia còn hiệu lực của lượt đăng ký.
+        if (attendances.size() != activeParticipants.size()) {
+            throw new IllegalStateException(
+                    "Dữ liệu điểm danh không khớp với danh sách người tham gia.");
         }
 
         User currentUser = currentUserService.getCurrentUser();
 
-        attendance.setStatus("COMPLETED");
-        attendance.setGateExitConfirmedAt(
-                OffsetDateTime.now(VIETNAM_ZONE));
-        attendance.setGateExitConfirmedBy(currentUser);
+        OffsetDateTime checkoutAt =
+                OffsetDateTime.now(VIETNAM_ZONE);
 
-        VisitAttendance savedAttendance =
-                attendanceRepository.save(attendance);
+        // Tất cả người tham gia dùng chung thời điểm và cán bộ xác nhận.
+        for (VisitAttendance attendance : attendances) {
 
-        return buildAttendanceResponse(savedAttendance);
-    }
+            attendance.setStatus(STATUS_COMPLETED);
+            attendance.setGateExitConfirmedAt(checkoutAt);
+            attendance.setGateExitConfirmedBy(currentUser);
+        }
 
-    /**
-     * Tìm bản ghi điểm danh.
-     */
-    private VisitAttendance findAttendance(UUID attendanceId) {
+        // Lưu toàn bộ bản ghi trong cùng transaction.
+        List<VisitAttendance> savedAttendances =
+                attendanceRepository.saveAll(attendances);
 
-        return attendanceRepository.findById(attendanceId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Không tìm thấy bản ghi điểm danh."));
+        // Chỉ gửi một thông báo cho Trực ban phụ trách.
+        notificationService.notifyRegistrationCheckedOut(
+                registration,
+                currentUser,
+                activeParticipants.size(),
+                checkoutAt);
+
+        return savedAttendances.stream()
+                .map(this::buildAttendanceResponse)
+                .toList();
     }
 
     /**
@@ -215,7 +280,6 @@ public class VisitAttendanceService {
                     attendance.getCheckedInBy().getFullName());
         }
 
-        // Giữ tương thích với dữ liệu xác nhận rời đơn vị cũ.
         response.setUnitExitConfirmedAt(
                 attendance.getUnitExitConfirmedAt());
 
