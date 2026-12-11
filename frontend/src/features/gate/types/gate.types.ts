@@ -15,6 +15,8 @@ export interface RegistrationParticipant {
 
 export interface VerifyQrResponse {
   valid: boolean
+  checkoutOnly: boolean
+  completed: boolean
   message: string
   registrationId: string | null
   registrationCode: string | null

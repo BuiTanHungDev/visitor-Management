@@ -1,7 +1,8 @@
-
 package com.visitor.management.gate.service;
 
 import com.visitor.management.gate.dto.VerifyQrResponse;
+import com.visitor.management.gate.entity.VisitAttendance;
+import com.visitor.management.gate.repository.VisitAttendanceRepository;
 import com.visitor.management.registration.dto.RegistrationParticipantResponse;
 import com.visitor.management.registration.entity.RegistrationParticipant;
 import com.visitor.management.registration.entity.VisitRegistration;
@@ -17,7 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -27,20 +30,28 @@ public class GateVerificationService {
 
     private static final String STATUS_APPROVED = "APPROVED";
     private static final String STATUS_ACTIVE = "ACTIVE";
+    private static final String STATUS_CHECKED_IN = "CHECKED_IN";
+    private static final String STATUS_COMPLETED = "COMPLETED";
 
     private static final ZoneId VIETNAM_ZONE =
             ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final VisitRegistrationRepository visitRegistrationRepository;
+    private final VisitAttendanceRepository attendanceRepository;
 
     /**
      * Xác minh QR đăng ký thăm khách tại cổng chính.
+     *
+     * QR hết hạn vẫn có thể được sử dụng để Checkout
+     * nếu toàn bộ người tham gia ACTIVE đã Check-in
+     * và chưa Checkout.
      */
     public VerifyQrResponse verifyQr(String qrToken) {
 
         // 1. Kiểm tra mã QR.
         if (qrToken == null || qrToken.isBlank()) {
-            return invalidResponse("Mã QR không được để trống.");
+            return invalidResponse(
+                    "Mã QR không được để trống.");
         }
 
         VisitRegistration registration = visitRegistrationRepository
@@ -57,10 +68,12 @@ public class GateVerificationService {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Lượt đăng ký chưa được phê duyệt hoặc không còn hợp lệ.");
         }
 
-        // 3. Kiểm tra ngày và giờ theo múi giờ Việt Nam.
+        // 3. Kiểm tra ngày thăm.
         ZonedDateTime now = ZonedDateTime.now(VIETNAM_ZONE);
 
         LocalDate today = now.toLocalDate();
@@ -72,24 +85,22 @@ public class GateVerificationService {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Đăng ký chưa có ngày thăm hợp lệ.");
         }
 
+        // Không cho phép sử dụng QR trước ngày thăm.
         if (visitDate.isAfter(today)) {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Chưa đến ngày thăm.");
         }
 
-        if (visitDate.isBefore(today)) {
-            return toResponse(
-                    registration,
-                    false,
-                    "Lượt đăng ký đã quá ngày thăm.");
-        }
-
-        // 4. Kiểm tra khung giờ tiếp nhận.
+        // 4. Kiểm tra khung giờ.
         LocalTime arrivalTime =
                 registration.getExpectedArrivalTime();
 
@@ -100,24 +111,29 @@ public class GateVerificationService {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Đăng ký chưa có đầy đủ thông tin khung giờ tiếp nhận.");
         }
 
-        if (currentTime.isBefore(arrivalTime)) {
+        // Chưa đến giờ tiếp nhận thì không cho sử dụng QR.
+        // Trường hợp này không phải QR hết hạn.
+        if (visitDate.equals(today)
+                && currentTime.isBefore(arrivalTime)) {
+
             return toResponse(
                     registration,
+                    false,
+                    false,
                     false,
                     "Chưa đến giờ tiếp nhận. Thời gian tiếp nhận từ "
                             + arrivalTime + " đến " + departureTime + ".");
         }
 
-        if (currentTime.isAfter(departureTime)) {
-            return toResponse(
-                    registration,
-                    false,
-                    "Đã quá giờ tiếp nhận. Khung giờ đăng ký kết thúc lúc "
-                            + departureTime + ".");
-        }
+        // QR hết hạn nếu đã qua ngày thăm hoặc quá giờ rời dự kiến.
+        boolean expired = visitDate.isBefore(today)
+                || (visitDate.equals(today)
+                    && currentTime.isAfter(departureTime));
 
         // 5. Kiểm tra quân nhân còn hoạt động.
         if (registration.getSoldier() == null
@@ -126,6 +142,8 @@ public class GateVerificationService {
 
             return toResponse(
                     registration,
+                    false,
+                    false,
                     false,
                     "Quân nhân hiện không còn hoạt động.");
         }
@@ -142,6 +160,8 @@ public class GateVerificationService {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Lượt đăng ký không có người tham gia hợp lệ.");
         }
 
@@ -154,13 +174,97 @@ public class GateVerificationService {
             return toResponse(
                     registration,
                     false,
+                    false,
+                    false,
                     "Hồ sơ người đại diện không còn hoạt động hoặc không hợp lệ.");
         }
 
-        // 8. QR hợp lệ.
+        // 8. Đọc trạng thái điểm danh hiện tại.
+        List<VisitAttendance> attendances = attendanceRepository
+                .findByRegistration_IdOrderByCheckedInAtAsc(
+                        registration.getId());
+
+        Map<UUID, VisitAttendance> attendanceMap = new HashMap<>();
+
+        for (VisitAttendance attendance : attendances) {
+            attendanceMap.put(
+                    attendance.getParticipant().getId(),
+                    attendance);
+        }
+
+        boolean allCheckedIn = activeParticipants.stream()
+                .allMatch(participant -> {
+                    VisitAttendance attendance =
+                            attendanceMap.get(participant.getId());
+
+                    return attendance != null
+                            && STATUS_CHECKED_IN.equals(
+                                    attendance.getStatus());
+                });
+
+        boolean allCompleted = activeParticipants.stream()
+                .allMatch(participant -> {
+                    VisitAttendance attendance =
+                            attendanceMap.get(participant.getId());
+
+                    return attendance != null
+                            && STATUS_COMPLETED.equals(
+                                    attendance.getStatus());
+                });
+
+        // 9. QR đã hết hạn.
+        if (expired) {
+
+            // Toàn bộ nhóm đã Checkout.
+            if (allCompleted) {
+                return toResponse(
+                        registration,
+                        true,
+                        false,
+                        true,
+                        "Toàn bộ thân nhân đã Checkout hoàn tất. "
+                                + "Không cần thực hiện thêm thao tác.");
+            }
+
+            // Toàn bộ nhóm đã Check-in nhưng chưa Checkout.
+            if (allCheckedIn) {
+                return toResponse(
+                        registration,
+                        true,
+                        true,
+                        false,
+                        "QR đã hết hạn tiếp nhận, nhưng toàn bộ thân nhân "
+                                + "đã Check-in và chưa Checkout. "
+                                + "Chỉ được phép Checkout cả nhóm.");
+            }
+
+            // Chưa Check-in hoặc trạng thái điểm danh không đồng nhất.
+            return toResponse(
+                    registration,
+                    false,
+                    false,
+                    false,
+                    "QR đã hết hạn. Không thể Check-in hoặc Checkout "
+                            + "do trạng thái điểm danh của nhóm chưa đáp ứng "
+                            + "điều kiện Checkout toàn nhóm.");
+        }
+
+        // 10. QR còn hạn, nhưng toàn bộ nhóm đã hoàn tất.
+        if (allCompleted) {
+            return toResponse(
+                    registration,
+                    true,
+                    false,
+                    true,
+                    "Toàn bộ thân nhân đã Checkout hoàn tất.");
+        }
+
+        // 11. QR còn hạn và có thể tiếp tục quy trình bình thường.
         return toResponse(
                 registration,
                 true,
+                false,
+                false,
                 "Lượt đăng ký hợp lệ. Có thể tiếp tục kiểm tra tại cổng.");
     }
 
@@ -194,6 +298,8 @@ public class GateVerificationService {
 
         return new VerifyQrResponse(
                 false,
+                false,
+                false,
                 message,
                 null,
                 null,
@@ -213,6 +319,8 @@ public class GateVerificationService {
     private VerifyQrResponse toResponse(
             VisitRegistration registration,
             boolean valid,
+            boolean checkoutOnly,
+            boolean completed,
             String message) {
 
         List<RegistrationParticipantResponse> participants =
@@ -225,15 +333,23 @@ public class GateVerificationService {
 
         return new VerifyQrResponse(
                 valid,
+                checkoutOnly,
+                completed,
                 message,
                 registration.getId(),
                 registration.getRegistrationCode(),
                 registration.getVisitDate(),
                 registration.getExpectedArrivalTime(),
                 registration.getExpectedDepartureTime(),
-                registration.getSoldier().getFullName(),
-                registration.getSoldier().getRankName(),
-                registration.getRegistrantVisitor().getFullName(),
+                registration.getSoldier() != null
+                        ? registration.getSoldier().getFullName()
+                        : null,
+                registration.getSoldier() != null
+                        ? registration.getSoldier().getRankName()
+                        : null,
+                registration.getRegistrantVisitor() != null
+                        ? registration.getRegistrantVisitor().getFullName()
+                        : null,
                 participants
         );
     }
