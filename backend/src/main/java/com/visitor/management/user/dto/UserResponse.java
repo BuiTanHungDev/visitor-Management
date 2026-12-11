@@ -23,4 +23,7 @@ public class UserResponse {
 
     // Danh sách mã vai trò được gán cho tài khoản
     private List<String> roleCodes;
+
+    // Danh sách đơn vị đang được phân công
+    private List<OrganizationAssignmentResponse> organizationAssignments;
 }

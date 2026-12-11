@@ -1,6 +1,13 @@
 
 export type UserStatus = 'ACTIVE' | 'LOCKED' | 'INACTIVE'
 
+export interface OrganizationAssignmentResponse {
+    id: string
+    unitCode: string
+    unitName: string
+    unitType: string
+}
+
 export interface UserResponse {
     id: string
     username: string | null
@@ -12,6 +19,7 @@ export interface UserResponse {
     createdAt: string
     updatedAt: string
     roleCodes: string[]
+    organizationAssignments: OrganizationAssignmentResponse[]
 }
 
 export interface CreateUserRequest {
@@ -31,19 +39,6 @@ export interface PageResponse<T> {
     first: boolean
     last: boolean
     empty: boolean
-}
-
-export interface RoleResponse {
-    id: string
-    code: string
-    name: string
-    description: string | null
-    isSystem: boolean
-    permissions: {
-        id: string
-        code: string
-        name: string
-    }[]
 }
 
 export interface RoleResponse {

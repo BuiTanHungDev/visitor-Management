@@ -12,11 +12,17 @@ import {
   ShieldCheck,
   UserRound,
   Users,
+  UserRoundCog,
   X,
 } from 'lucide-react'
 
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../../features/auth/context/AuthContext'
+
+type MenuSection =
+  | 'NGHIEP_VU'
+  | 'QUAN_TRI'
+  | 'CA_NHAN'
 
 interface MenuItem {
   label: string
@@ -24,11 +30,18 @@ interface MenuItem {
   permission: string | null
   roles?: string[]
   icon: typeof LayoutDashboard
+  section: MenuSection
 }
 
 interface SidebarProps {
   mobileOpen?: boolean
   onMobileClose?: () => void
+}
+
+const sectionLabels: Record<MenuSection, string> = {
+  NGHIEP_VU: 'NGHIỆP VỤ',
+  QUAN_TRI: 'QUẢN TRỊ HỆ THỐNG',
+  CA_NHAN: 'CÁ NHÂN',
 }
 
 const menuItems: MenuItem[] = [
@@ -44,6 +57,7 @@ const menuItems: MenuItem[] = [
       'DUTY_OFFICER',
     ],
     icon: LayoutDashboard,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Danh sách đăng ký',
@@ -51,6 +65,7 @@ const menuItems: MenuItem[] = [
     permission: 'REGISTRATION_CREATE',
     roles: ['RELATIVE'],
     icon: ClipboardList,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Đăng ký thăm khách',
@@ -58,6 +73,7 @@ const menuItems: MenuItem[] = [
     permission: 'REGISTRATION_CREATE',
     roles: ['RELATIVE'],
     icon: ClipboardPlus,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Xử lý hồ sơ',
@@ -65,6 +81,7 @@ const menuItems: MenuItem[] = [
     permission: 'REGISTRATION_REVIEW',
     roles: ['ADMIN'],
     icon: ShieldCheck,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Quét mã QR tại cổng',
@@ -72,6 +89,7 @@ const menuItems: MenuItem[] = [
     permission: 'GATE_VERIFY',
     roles: ['GATE_OFFICER'],
     icon: ScanLine,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Theo dõi & Báo cáo',
@@ -85,6 +103,7 @@ const menuItems: MenuItem[] = [
       'DUTY_OFFICER',
     ],
     icon: FileBarChart2,
+    section: 'NGHIEP_VU',
   },
   {
     label: 'Quản lý đơn vị',
@@ -92,6 +111,7 @@ const menuItems: MenuItem[] = [
     permission: 'ORGANIZATION_VIEW',
     roles: ['ADMIN', 'COMMANDER', 'COORDINATOR'],
     icon: Network,
+    section: 'QUAN_TRI',
   },
   {
     label: 'Quản lý quân nhân',
@@ -99,20 +119,36 @@ const menuItems: MenuItem[] = [
     permission: 'SOLDIER_VIEW',
     roles: ['ADMIN', 'COMMANDER', 'COORDINATOR'],
     icon: Users,
+    section: 'QUAN_TRI',
   },
   {
     label: 'Quản lý tài khoản',
     to: '/admin/users',
     permission: null,
     roles: ['ADMIN'],
-    icon: Users,
+    icon: UserRoundCog,
+    section: 'QUAN_TRI',
   },
   {
     label: 'Thông tin tài khoản',
     to: '/profile',
     permission: null,
     icon: UserRound,
+    section: 'CA_NHAN',
   },
+]
+
+const exactRoutes = [
+  '/dashboard',
+  '/registrations',
+  '/registrations/create',
+  '/registrations/review',
+  '/soldiers',
+  '/organization-units',
+  '/gate-tracking',
+  '/gate/scan',
+  '/admin/users',
+  '/profile',
 ]
 
 function Sidebar({
@@ -150,9 +186,8 @@ function Sidebar({
       item.permission === null ||
       user.permissions?.includes(item.permission)
 
-    // Nếu menu có khai báo role và permission:
-    // chỉ cần thỏa mãn một trong hai điều kiện là được hiển thị.
-    // Tuy nhiên, nếu menu không có role thì chỉ kiểm tra permission.
+    // Giữ nguyên quy tắc hiện tại:
+    // Menu có cả role và permission thì chỉ cần thỏa một điều kiện.
     if (item.roles && item.permission) {
       return hasRole || hasPermission
     }
@@ -164,6 +199,8 @@ function Sidebar({
     onMobileClose?.()
     await logout()
   }
+
+  let currentSection: MenuSection | null = null
 
   return (
     <>
@@ -197,7 +234,6 @@ function Sidebar({
             </p>
           </div>
 
-          {/* Close button - mobile only */}
           <button
             type="button"
             onClick={onMobileClose}
@@ -209,37 +245,41 @@ function Sidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto overscroll-contain px-3 py-4">
+        <nav className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-5">
           {visibleItems.map((item) => {
             const Icon = item.icon
+            const showSection = currentSection !== item.section
+
+            currentSection = item.section
 
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={
-                  item.to === '/dashboard' ||
-                  item.to === '/registrations' ||
-                  item.to === '/soldiers' ||
-                  item.to === '/organization-units' ||
-                  item.to === '/gate-tracking'
-                }
-                onClick={onMobileClose}
-                className={({ isActive }) =>
-                  [
-                    'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
-                    isActive
-                      ? 'bg-blue-50 text-blue-700'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                  ].join(' ')
-                }
-              >
-                <Icon size={18} className="shrink-0" />
+              <div key={item.to}>
+                {showSection && (
+                  <p className="mb-2 mt-1 px-3 text-[10px] font-bold tracking-wider text-slate-400">
+                    {sectionLabels[item.section]}
+                  </p>
+                )}
 
-                <span className="min-w-0">
-                  {item.label}
-                </span>
-              </NavLink>
+                <NavLink
+                  to={item.to}
+                  end={exactRoutes.includes(item.to)}
+                  onClick={onMobileClose}
+                  className={({ isActive }) =>
+                    [
+                      'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                    ].join(' ')
+                  }
+                >
+                  <Icon size={18} className="shrink-0" />
+
+                  <span className="min-w-0">
+                    {item.label}
+                  </span>
+                </NavLink>
+              </div>
             )
           })}
         </nav>

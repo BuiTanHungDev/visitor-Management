@@ -97,3 +97,12 @@ export interface SoldierExcelImportValidRow {
   unitPath: string
   unitName: string
 }
+export interface ManagedSoldier {
+  soldierId: string
+  fullName: string
+  rankName: string | null
+  positionTitle: string | null
+  unitId: string
+  unitName: string
+  status?: string // hoặc 'ACTIVE' | 'INACTIVE' | string
+}

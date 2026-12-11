@@ -28,6 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 import java.util.Locale;
+import com.visitor.management.organization.entity.UserOrganizationUnit;
+import com.visitor.management.organization.repository.OrganizationAssignmentRepository;
+import com.visitor.management.user.dto.OrganizationAssignmentResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +40,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    private final OrganizationAssignmentRepository organizationAssignmentRepository;
 
     // Tạo tài khoản
     @Transactional
@@ -329,6 +333,15 @@ public class UserService {
                 .sorted()
                 .toList();
 
+        List<OrganizationAssignmentResponse> organizationAssignments = organizationAssignmentRepository
+                .findByUser_IdAndStatusOrderByOrganizationUnit_UnitCodeAsc(
+                        user.getId(),
+                        "ACTIVE")
+                .stream()
+                .map(UserOrganizationUnit::getOrganizationUnit)
+                .map(OrganizationAssignmentResponse::from)
+                .toList();
+
         return UserResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -340,6 +353,7 @@ public class UserService {
                 .createdAt(user.getCreatedAt())
                 .updatedAt(user.getUpdatedAt())
                 .roleCodes(roleCodes)
+                .organizationAssignments(organizationAssignments)
                 .build();
     }
 

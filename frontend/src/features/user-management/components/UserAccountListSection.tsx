@@ -1,3 +1,4 @@
+
 import {
     ChevronLeft,
     ChevronRight,
@@ -6,14 +7,20 @@ import {
     RefreshCw,
     Search,
     Users,
+    Building2,
 } from 'lucide-react'
+
 import {
     formatDate,
     getRoleLabel,
     getStatusClass,
     getStatusLabel,
 } from '../utils/userManagementFormatters'
-import type { PageResponse, UserResponse } from '../types/user-management.types'
+
+import type {
+    PageResponse,
+    UserResponse,
+} from '../types/user-management.types'
 
 type AccountTab = 'RELATIVE' | 'STAFF'
 
@@ -46,9 +53,130 @@ export function UserAccountListSection({
     onPreviousPage,
     onNextPage,
 }: UserAccountListSectionProps) {
+
+    const hasRole = (user: UserResponse, role: string) =>
+        (user.roleCodes ?? []).includes(role)
+
+    const isAdmin = (user: UserResponse) => hasRole(user, 'ADMIN')
+
+    const isRelative = (user: UserResponse) => hasRole(user, 'RELATIVE')
+
+    const isGateOfficer = (user: UserResponse) =>
+        hasRole(user, 'GATE_OFFICER')
+
+    const canShowOrganization = (user: UserResponse) =>
+        !isAdmin(user) && !isGateOfficer(user) && !isRelative(user)
+
+    /**
+     * Hiển thị phạm vi phụ trách theo nghiệp vụ,
+     * không đưa mã kỹ thuật lên giao diện.
+     */
+    const renderOrganizationAssignments = (user: UserResponse) => {
+        if (!canShowOrganization(user)) {
+            return (
+                <span className="text-xs text-slate-300">—</span>
+            )
+        }
+
+        const assignments = user.organizationAssignments ?? []
+
+        if (assignments.length === 0) {
+            return (
+                <span className="text-xs text-slate-400">
+                    Chưa phân công
+                </span>
+            )
+        }
+
+        const isDutyOfficer = hasRole(user, 'DUTY_OFFICER')
+
+        return (
+            <div className="flex flex-col gap-2">
+                {assignments.map((unit) => {
+                    // Trực ban khối trực thuộc được phân công ở cấp Trung đoàn.
+                    // Không hiển thị tên Trung đoàn hoặc mã e95.
+                    const unitLabel =
+                        isDutyOfficer && unit.unitType === 'REGIMENT'
+                            ? 'Trực ban khối trực thuộc'
+                            : unit.unitName
+
+                    return (
+                        <div
+                            key={unit.id}
+                            className="flex items-start gap-2"
+                        >
+                            <Building2
+                                size={14}
+                                className="mt-0.5 shrink-0 text-slate-400"
+                            />
+
+                            <span className="text-xs font-medium text-slate-700">
+                                {unitLabel}
+                            </span>
+                        </div>
+                    )
+                })}
+            </div>
+        )
+    }
+
+    const renderRoleBadges = (user: UserResponse) => (
+        <div className="flex flex-wrap gap-1.5">
+            {(user.roleCodes ?? []).length > 0 ? (
+                user.roleCodes.map((roleCode) => (
+                    <span
+                        key={roleCode}
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                            roleCode === 'ADMIN'
+                                ? 'bg-purple-100 text-purple-700'
+                                : roleCode === 'RELATIVE'
+                                    ? 'bg-blue-50 text-blue-700'
+                                    : 'bg-amber-50 text-amber-700'
+                        }`}
+                    >
+                        {getRoleLabel(roleCode)}
+                    </span>
+                ))
+            ) : (
+                <span className="text-xs text-slate-400">
+                    Chưa được phân quyền
+                </span>
+            )}
+        </div>
+    )
+
+    const renderPermissionAction = (user: UserResponse) => {
+        if (isAdmin(user)) {
+            return (
+                <span className="text-xs font-semibold text-purple-700">
+                    Toàn quyền
+                </span>
+            )
+        }
+
+        if (isRelative(user)) {
+            return (
+                <span className="text-xs text-slate-400">
+                    Không áp dụng
+                </span>
+            )
+        }
+
+        return (
+            <button
+                type="button"
+                onClick={() => onSelectUser(user)}
+                className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+            >
+                Phân quyền
+            </button>
+        )
+    }
+
     return (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            {/* Tiêu đề danh sách và tìm kiếm */}
+
+            {/* Tiêu đề và tìm kiếm */}
             <div className="flex flex-col gap-3 border-b border-slate-100 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
                 <div className="min-w-0">
                     <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
@@ -59,8 +187,8 @@ export function UserAccountListSection({
 
                     <p className="mt-1 text-xs text-slate-500">
                         {activeTab === 'RELATIVE'
-                            ? 'Các tài khoản được đăng ký với vai trò thân nhân quân nhân'
-                            : 'Các tài khoản được phân công nhiệm vụ quản lý đơn vị'}
+                            ? 'Các tài khoản thân nhân quân nhân'
+                            : 'Quản lý tài khoản và phạm vi công tác của cán bộ'}
                     </p>
                 </div>
 
@@ -87,11 +215,10 @@ export function UserAccountListSection({
                 </div>
             )}
 
-            {/* Đang tải */}
+            {/* Nội dung */}
             {loading ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-slate-500">
                     <RefreshCw size={24} className="animate-spin" />
-
                     <p className="text-xs sm:text-sm">
                         Đang tải danh sách tài khoản...
                     </p>
@@ -130,285 +257,173 @@ export function UserAccountListSection({
                 </div>
             ) : (
                 <>
-                    {/* Mobile / Tablet cards */}
+                    {/* Mobile / Tablet */}
                     <div className="divide-y divide-slate-100 lg:hidden">
-                        {users.map((user) => {
-                            const isAdmin = (user.roleCodes ?? []).includes(
-                                'ADMIN',
-                            )
-                            const isRelative = (user.roleCodes ?? []).includes(
-                                'RELATIVE',
-                            )
-
-                            return (
-                                <div
-                                    key={`mobile-${user.id}`}
-                                    className="space-y-3 p-3.5 sm:p-4"
-                                >
-                                    <div className="flex items-start justify-between gap-2.5">
-                                        <div className="flex min-w-0 items-center gap-3">
-                                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
-                                                {user.fullName
-                                                    ?.charAt(0)
-                                                    ?.toUpperCase() || 'U'}
-                                            </div>
-
-                                            <div className="min-w-0">
-                                                <p className="break-words text-sm font-semibold text-slate-800">
-                                                    {user.fullName}
-                                                </p>
-                                                <p className="truncate text-xs text-slate-500">
-                                                    @{user.username || '—'}
-                                                </p>
-                                            </div>
+                        {users.map((user) => (
+                            <div
+                                key={`mobile-${user.id}`}
+                                className="space-y-3 p-3.5 sm:p-4"
+                            >
+                                <div className="flex items-start justify-between gap-2.5">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                                            {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
                                         </div>
 
-                                        <span
-                                            className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
-                                        >
-                                            {getStatusLabel(user.status)}
-                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="break-words text-sm font-semibold text-slate-800">
+                                                {user.fullName}
+                                            </p>
+
+                                            <p className="truncate text-xs text-slate-500">
+                                                @{user.username || '—'}
+                                            </p>
+                                        </div>
                                     </div>
 
-                                    <div className="space-y-1.5 break-words text-xs text-slate-600">
-                                        <p className="flex items-center gap-2">
-                                            <Mail
-                                                size={14}
-                                                className="shrink-0 text-slate-400"
-                                            />
-                                            <span>
-                                                {user.email || 'Chưa cập nhật'}
-                                            </span>
-                                        </p>
-
-                                        <p className="flex items-center gap-2">
-                                            <Phone
-                                                size={14}
-                                                className="shrink-0 text-slate-400"
-                                            />
-                                            <span>
-                                                {user.phone || 'Chưa cập nhật'}
-                                            </span>
-                                        </p>
-                                    </div>
-
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {(user.roleCodes ?? []).length > 0 ? (
-                                            user.roleCodes.map((roleCode) => (
-                                                <span
-                                                    key={roleCode}
-                                                    className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                                                        roleCode === 'ADMIN'
-                                                            ? 'bg-purple-100 text-purple-700'
-                                                            : roleCode ===
-                                                                'RELATIVE'
-                                                              ? 'bg-blue-50 text-blue-700'
-                                                              : 'bg-amber-50 text-amber-700'
-                                                    }`}
-                                                >
-                                                    {getRoleLabel(roleCode)}
-                                                </span>
-                                            ))
-                                        ) : (
-                                            <span className="text-xs text-slate-400">
-                                                Chưa được phân quyền
-                                            </span>
-                                        )}
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-                                        <span>
-                                            Đăng nhập:{' '}
-                                            {formatDate(user.lastLoginAt)}
-                                        </span>
-                                        <span>
-                                            Tạo: {formatDate(user.createdAt)}
-                                        </span>
-                                    </div>
-
-                                    <div className="pt-0.5">
-                                        {isAdmin ? (
-                                            <span className="text-xs font-semibold text-purple-700">
-                                                Toàn quyền
-                                            </span>
-                                        ) : isRelative ? (
-                                            <span className="text-xs text-slate-400">
-                                                Không áp dụng phân quyền
-                                            </span>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => onSelectUser(user)}
-                                                className="inline-flex min-h-[38px] w-full items-center justify-center rounded-lg border border-blue-200 px-3.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                                            >
-                                                Phân quyền
-                                            </button>
-                                        )}
-                                    </div>
+                                    <span
+                                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
+                                    >
+                                        {getStatusLabel(user.status)}
+                                    </span>
                                 </div>
-                            )
-                        })}
+
+                                <div className="space-y-1.5 break-words text-xs text-slate-600">
+                                    <p className="flex items-center gap-2">
+                                        <Mail size={14} className="shrink-0 text-slate-400" />
+                                        <span>{user.email || 'Chưa cập nhật email'}</span>
+                                    </p>
+
+                                    <p className="flex items-center gap-2">
+                                        <Phone size={14} className="shrink-0 text-slate-400" />
+                                        <span>{user.phone || 'Chưa cập nhật số điện thoại'}</span>
+                                    </p>
+                                </div>
+
+                                {renderRoleBadges(user)}
+
+                                {activeTab === 'STAFF' && canShowOrganization(user) && (
+                                    <div className="border-t border-slate-100 pt-2.5">
+                                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                            Phạm vi phụ trách
+                                        </p>
+                                        {renderOrganizationAssignments(user)}
+                                    </div>
+                                )}
+
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+                                    <span>
+                                        Đăng nhập gần nhất: {formatDate(user.lastLoginAt)}
+                                    </span>
+                                </div>
+
+                                <div className="pt-0.5">
+                                    {renderPermissionAction(user)}
+                                </div>
+                            </div>
+                        ))}
                     </div>
 
-                    {/* Desktop table */}
+                    {/* Desktop */}
                     <div className="hidden overflow-x-auto lg:block">
-                        <table className="w-full min-w-[1050px] text-left text-sm">
-                            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                        <table className="w-full min-w-[900px] text-left text-sm">
+                            <thead className="bg-slate-50 text-xs text-slate-500">
                                 <tr>
                                     <th className="px-5 py-3 font-semibold">
                                         Tài khoản
                                     </th>
-                                    <th className="px-5 py-3 font-semibold">
-                                        Liên hệ
-                                    </th>
+
                                     <th className="px-5 py-3 font-semibold">
                                         Vai trò
                                     </th>
+
                                     <th className="px-5 py-3 font-semibold">
                                         Trạng thái
                                     </th>
+
                                     <th className="px-5 py-3 font-semibold">
                                         Đăng nhập gần nhất
                                     </th>
-                                    <th className="px-5 py-3 font-semibold">
-                                        Ngày tạo
-                                    </th>
-                                    <th className="px-5 py-3 font-semibold">
-                                        Phân công
+
+                                    {activeTab === 'STAFF' && (
+                                        <th className="px-5 py-3 font-semibold">
+                                            Phạm vi phụ trách
+                                        </th>
+                                    )}
+
+                                    <th className="px-5 py-3 text-right font-semibold">
+                                        Thao tác
                                     </th>
                                 </tr>
                             </thead>
 
                             <tbody className="divide-y divide-slate-100">
-                                {users.map((user) => {
-                                    const isAdmin = (user.roleCodes ?? []).includes(
-                                        'ADMIN',
-                                    )
-                                    const isRelative = (user.roleCodes ?? []).includes(
-                                        'RELATIVE',
-                                    )
-
-                                    return (
-                                        <tr
-                                            key={user.id}
-                                            className="transition hover:bg-slate-50"
-                                        >
-                                            <td className="px-5 py-4">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 font-semibold text-blue-700">
-                                                        {user.fullName
-                                                            ?.charAt(0)
-                                                            ?.toUpperCase() || 'U'}
-                                                    </div>
-
-                                                    <div>
-                                                        <p className="font-semibold text-slate-800">
-                                                            {user.fullName}
-                                                        </p>
-                                                        <p className="mt-0.5 text-xs text-slate-500">
-                                                            @{user.username || '—'}
-                                                        </p>
-                                                    </div>
+                                {users.map((user) => (
+                                    <tr
+                                        key={user.id}
+                                        className="transition hover:bg-slate-50"
+                                    >
+                                        <td className="px-5 py-4">
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 font-semibold text-blue-700">
+                                                    {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
                                                 </div>
-                                            </td>
 
-                                            <td className="px-5 py-4">
-                                                <div className="space-y-1 text-xs text-slate-600">
-                                                    <p className="flex items-center gap-1.5">
-                                                        <Mail
-                                                            size={14}
-                                                            className="shrink-0 text-slate-400"
-                                                        />
-                                                        <span>
-                                                            {user.email ||
-                                                                'Chưa cập nhật'}
-                                                        </span>
+                                                <div className="min-w-0">
+                                                    <p className="font-semibold text-slate-800">
+                                                        {user.fullName}
                                                     </p>
-                                                    <p className="flex items-center gap-1.5">
-                                                        <Phone
-                                                            size={14}
-                                                            className="shrink-0 text-slate-400"
-                                                        />
-                                                        <span>
-                                                            {user.phone ||
-                                                                'Chưa cập nhật'}
-                                                        </span>
+
+                                                    <p className="mt-1 text-xs text-slate-500">
+                                                        @{user.username || '—'}
                                                     </p>
+
+                                                    <div className="mt-1.5 space-y-1 text-xs text-slate-500">
+                                                        {user.email && (
+                                                            <p className="flex items-center gap-1.5">
+                                                                <Mail size={12} />
+                                                                {user.email}
+                                                            </p>
+                                                        )}
+
+                                                        {user.phone && (
+                                                            <p className="flex items-center gap-1.5">
+                                                                <Phone size={12} />
+                                                                {user.phone}
+                                                            </p>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                            </td>
+                                            </div>
+                                        </td>
 
+                                        <td className="px-5 py-4">
+                                            {renderRoleBadges(user)}
+                                        </td>
+
+                                        <td className="px-5 py-4">
+                                            <span
+                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
+                                            >
+                                                {getStatusLabel(user.status)}
+                                            </span>
+                                        </td>
+
+                                        <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
+                                            {formatDate(user.lastLoginAt)}
+                                        </td>
+
+                                        {activeTab === 'STAFF' && (
                                             <td className="px-5 py-4">
-                                                <div className="flex flex-wrap gap-1.5">
-                                                    {(user.roleCodes ?? []).length >
-                                                    0 ? (
-                                                        user.roleCodes.map(
-                                                            (roleCode) => (
-                                                                <span
-                                                                    key={roleCode}
-                                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
-                                                                        roleCode ===
-                                                                        'ADMIN'
-                                                                            ? 'bg-purple-100 text-purple-700'
-                                                                            : roleCode ===
-                                                                                'RELATIVE'
-                                                                              ? 'bg-blue-50 text-blue-700'
-                                                                              : 'bg-amber-50 text-amber-700'
-                                                                    }`}
-                                                                >
-                                                                    {getRoleLabel(
-                                                                        roleCode,
-                                                                    )}
-                                                                </span>
-                                                            ),
-                                                        )
-                                                    ) : (
-                                                        <span className="text-xs text-slate-400">
-                                                            Chưa được phân quyền
-                                                        </span>
-                                                    )}
-                                                </div>
+                                                {renderOrganizationAssignments(user)}
                                             </td>
+                                        )}
 
-                                            <td className="px-5 py-4">
-                                                <span
-                                                    className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
-                                                >
-                                                    {getStatusLabel(user.status)}
-                                                </span>
-                                            </td>
-
-                                            <td className="px-5 py-4 text-xs text-slate-600">
-                                                {formatDate(user.lastLoginAt)}
-                                            </td>
-
-                                            <td className="px-5 py-4 text-xs text-slate-600">
-                                                {formatDate(user.createdAt)}
-                                            </td>
-
-                                            <td className="px-5 py-4">
-                                                {isAdmin ? (
-                                                    <span className="text-xs font-semibold text-purple-700">
-                                                        Toàn quyền
-                                                    </span>
-                                                ) : isRelative ? (
-                                                    <span className="text-xs text-slate-400">
-                                                        Không áp dụng phân quyền
-                                                    </span>
-                                                ) : (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            onSelectUser(user)
-                                                        }
-                                                        className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                                                    >
-                                                        Phân quyền
-                                                    </button>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    )
-                                })}
+                                        <td className="px-5 py-4 text-right">
+                                            {renderPermissionAction(user)}
+                                        </td>
+                                    </tr>
+                                ))}
                             </tbody>
                         </table>
                     </div>
@@ -420,16 +435,16 @@ export function UserAccountListSection({
                                 Hiển thị trang{' '}
                                 <strong className="text-slate-900">
                                     {page + 1}
-                                </strong>{' '}
-                                /{' '}
+                                </strong>
+                                {' / '}
                                 <strong className="text-slate-900">
                                     {pageData.totalPages}
-                                </strong>{' '}
-                                · Tổng{' '}
+                                </strong>
+                                {' · Tổng '}
                                 <strong className="text-slate-900">
                                     {pageData.totalElements}
-                                </strong>{' '}
-                                tài khoản
+                                </strong>
+                                {' tài khoản'}
                             </span>
 
                             <div className="flex items-center gap-1.5">
@@ -445,10 +460,7 @@ export function UserAccountListSection({
 
                                 <button
                                     type="button"
-                                    disabled={
-                                        page >= pageData.totalPages - 1 ||
-                                        loading
-                                    }
+                                    disabled={page >= pageData.totalPages - 1 || loading}
                                     onClick={onNextPage}
                                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
                                 >
