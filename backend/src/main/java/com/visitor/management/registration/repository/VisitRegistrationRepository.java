@@ -3,7 +3,10 @@ package com.visitor.management.registration.repository;
 
 import com.visitor.management.registration.entity.VisitRegistration;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -58,5 +61,30 @@ public interface VisitRegistrationRepository
          */
         List<VisitRegistration> findByStatusOrderByCreatedAtAsc(
                         String status);
+
+        List<VisitRegistration> findByVisitDateBetweenAndStatusOrderByVisitDateAscExpectedArrivalTimeAsc(
+                        LocalDate fromDate,
+                        LocalDate toDate,
+                        String status);
+
+        /**
+         * Lấy các đăng ký trong khoảng ngày phục vụ báo cáo Gate Tracking.
+         * Tải trước quân nhân, đơn vị và danh sách người tham gia.
+         */
+        @EntityGraph(attributePaths = {
+                        "soldier",
+                        "soldier.unit",
+                        "participants",
+                        "participants.visitor"
+        })
+        @Query("""
+                        SELECT DISTINCT r
+                        FROM VisitRegistration r
+                        WHERE r.visitDate BETWEEN :fromDate AND :toDate
+                        ORDER BY r.visitDate DESC, r.expectedArrivalTime ASC
+                        """)
+        List<VisitRegistration> findAllForGateTracking(
+                        @Param("fromDate") LocalDate fromDate,
+                        @Param("toDate") LocalDate toDate);
 
 }
