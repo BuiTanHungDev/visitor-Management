@@ -29,6 +29,9 @@ const API_ENDPOINTS = {
     APPROVE: (id: string) => `/registrations/${id}/approve`,
     REJECT: (id: string) => `/registrations/${id}/reject`,
   },
+  DASHBOARD: {
+    SUMMARY: '/dashboard/summary',
+  },
 
   SOLDIER: {
     AVAILABLE_FOR_VISIT: '/soldiers/available-for-visit',
@@ -72,6 +75,7 @@ const API_ENDPOINTS = {
 
   GATE: {
     VERIFY_QR: '/gate/verify-qr',
+    TRACKING_VISITORS: '/gate-tracking/visitors',
 
     ATTENDANCE: (registrationId: string) =>
       `/gate/registrations/${registrationId}/attendance`,
@@ -80,7 +84,7 @@ const API_ENDPOINTS = {
       `/gate/registrations/${registrationId}/attendance/check-in`,
 
     CHECKOUT: (registrationId: string) =>
-  `/gate/registrations/${registrationId}/checkout`,
+      `/gate/registrations/${registrationId}/checkout`,
   },
 
 

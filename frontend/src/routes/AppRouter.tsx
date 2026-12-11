@@ -1,4 +1,3 @@
-
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import AuthLayout from '../app/layouts/AuthLayout'
@@ -17,6 +16,7 @@ import RegistrationReviewListPage from '../features/registration/pages/Registrat
 import RegistrationReviewDetailPage from '../features/registration/pages/RegistrationReviewDetailPage'
 
 import GateScanPage from '../features/gate/pages/GateScanPage'
+import GateTrackingPage from '../features/gate-tracking/pages/GateTrackingPage'
 
 import UserManagementPage from '../features/user-management/pages/UserManagementPage'
 import SoldierManagementPage from '../features/soldier-management/pages/SoldierManagementPage'
@@ -34,15 +34,11 @@ function AppRouter() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
-          <Route
-            path="/dashboard"
-            element={<DashboardPage />}
-          />
+          <Route path="/dashboard" element={<DashboardPage />} />
 
-          <Route
-            path="/registrations"
-            element={<RegistrationListPage />}
-          />
+          <Route path="/gate-tracking" element={<GateTrackingPage />} />
+
+          <Route path="/registrations" element={<RegistrationListPage />} />
 
           <Route
             path="/registrations/create"
@@ -59,7 +55,11 @@ function AppRouter() {
             element={<RegistrationDetailPage />}
           />
 
-          <Route element={<ProtectedRoute requiredPermission="REGISTRATION_REVIEW" />}>
+          <Route
+            element={
+              <ProtectedRoute requiredPermission="REGISTRATION_REVIEW" />
+            }
+          >
             <Route
               path="/registrations/review"
               element={<RegistrationReviewListPage />}
@@ -71,50 +71,40 @@ function AppRouter() {
             />
           </Route>
 
-          <Route element={<ProtectedRoute requiredPermission="GATE_VERIFY" />}>
-            <Route
-              path="/gate/scan"
-              element={<GateScanPage />}
-            />
+          <Route
+            element={<ProtectedRoute requiredPermission="GATE_VERIFY" />}
+          >
+            <Route path="/gate/scan" element={<GateScanPage />} />
           </Route>
 
           <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
-            <Route
-              path="/admin/users"
-              element={<UserManagementPage />}
-            />
+            <Route path="/admin/users" element={<UserManagementPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute requiredPermission="SOLDIER_VIEW" />}>
-            <Route
-              path="/soldiers"
-              element={<SoldierManagementPage />}
-            />
+          <Route
+            element={<ProtectedRoute requiredPermission="SOLDIER_VIEW" />}
+          >
+            <Route path="/soldiers" element={<SoldierManagementPage />} />
           </Route>
 
-          <Route element={<ProtectedRoute requiredPermission="ORGANIZATION_VIEW" />}>
+          <Route
+            element={
+              <ProtectedRoute requiredPermission="ORGANIZATION_VIEW" />
+            }
+          >
             <Route
               path="/organization-units"
               element={<OrganizationManagementPage />}
             />
           </Route>
 
-          <Route
-            path="/profile"
-            element={<ProfilePage />}
-          />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>
 
-      <Route
-        path="/"
-        element={<Navigate to="/dashboard" replace />}
-      />
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-      <Route
-        path="*"
-        element={<Navigate to="/dashboard" replace />}
-      />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 }

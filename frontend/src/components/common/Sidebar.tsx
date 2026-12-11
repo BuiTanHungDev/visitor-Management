@@ -1,9 +1,9 @@
-
 import { useEffect } from 'react'
 
 import {
   ClipboardList,
   ClipboardPlus,
+  FileBarChart2,
   LayoutDashboard,
   LogOut,
   Network,
@@ -65,6 +65,13 @@ const menuItems: MenuItem[] = [
     permission: 'GATE_VERIFY',
     role: null,
     icon: ScanLine,
+  },
+  {
+    label: 'Theo dõi & Báo cáo',
+    to: '/gate-tracking',
+    permission: null,
+    role: null,
+    icon: FileBarChart2,
   },
   {
     label: 'Quản lý đơn vị',
@@ -193,7 +200,8 @@ function Sidebar({
                   item.to === '/dashboard' ||
                   item.to === '/registrations' ||
                   item.to === '/soldiers' ||
-                  item.to === '/organization-units'
+                  item.to === '/organization-units' ||
+                  item.to === '/gate-tracking'
                 }
                 onClick={onMobileClose}
                 className={({ isActive }) =>
