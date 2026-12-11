@@ -106,6 +106,7 @@ public class UserService {
                                 "COORDINATOR",
                                 "GATE_OFFICER",
                                 "REGISTRATION_OFFICER",
+                                "DUTY_OFFICER",
                                 "SOLDIER_IMPORTER",
                                 "SOLDIER_EDITOR"),
                         pageable).map(this::toResponse);

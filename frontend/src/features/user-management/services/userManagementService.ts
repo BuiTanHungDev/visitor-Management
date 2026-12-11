@@ -8,7 +8,6 @@ import type {
     PageResponse,
     RoleResponse,
     UserResponse,
-    UserRoleResponse,
 } from '../types/user-management.types'
 
 const userManagementService = {
@@ -62,9 +61,9 @@ const userManagementService = {
         return response.data
     },
 
-    // Lấy vai trò đang được giao cho tài khoản.
-    async getUserRoles(userId: string): Promise<UserRoleResponse[]> {
-        const response = await axiosClient.get<UserRoleResponse[]>(
+    // Lấy danh sách vai trò đang được giao cho tài khoản.
+    async getUserRoles(userId: string): Promise<RoleResponse[]> {
+        const response = await axiosClient.get<RoleResponse[]>(
             API_ENDPOINTS.USER.ROLES(userId),
         )
 
@@ -75,8 +74,8 @@ const userManagementService = {
     async addUserRoles(
         userId: string,
         request: AddUserRolesRequest,
-    ): Promise<UserRoleResponse[]> {
-        const response = await axiosClient.post<UserRoleResponse[]>(
+    ): Promise<RoleResponse[]> {
+        const response = await axiosClient.post<RoleResponse[]>(
             API_ENDPOINTS.USER.ROLES(userId),
             request,
         )
@@ -88,8 +87,8 @@ const userManagementService = {
     async removeUserRole(
         userId: string,
         roleId: string,
-    ): Promise<UserRoleResponse[]> {
-        const response = await axiosClient.delete<UserRoleResponse[]>(
+    ): Promise<RoleResponse[]> {
+        const response = await axiosClient.delete<RoleResponse[]>(
             API_ENDPOINTS.USER.REMOVE_ROLE(userId, roleId),
         )
 
