@@ -21,12 +21,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 public class DashboardService {
 
     private static final int TOP_ORGANIZATION_LIMIT = 8;
+
+    /*
+     * UUID dự phòng để tránh truyền danh sách rỗng
+     * vào điều kiện IN :unitIds của JPQL.
+     *
+     * UUID này không thể trùng với đơn vị hợp lệ trong DB.
+     */
+    private static final UUID EMPTY_UNIT_ID =
+            new UUID(0L, 0L);
 
     private final DashboardRepository dashboardRepository;
     private final DashboardScopeService dashboardScopeService;
@@ -48,6 +56,7 @@ public class DashboardService {
             LocalDate toDate
     ) {
 
+        // 1. Kiểm tra khoảng thời gian.
         if (fromDate == null || toDate == null) {
             throw new IllegalArgumentException(
                     "Ngày bắt đầu và ngày kết thúc không được để trống."
@@ -60,7 +69,7 @@ public class DashboardService {
             );
         }
 
-        // Lấy phạm vi dữ liệu theo tài khoản đăng nhập.
+        // 2. Xác định phạm vi dữ liệu của tài khoản hiện tại.
         DashboardScopeService.AccessScope accessScope =
                 dashboardScopeService.resolveCurrentUserScope();
 
@@ -71,34 +80,53 @@ public class DashboardService {
         UUID visitorId = accessScope.visitorId();
 
         /*
-         * GATE_OFFICER:
-         * Chỉ xem hoạt động Check-in, Checkout và số người
-         * hiện đang ở trong đơn vị.
+         * Chuẩn hóa danh sách đơn vị.
+         *
+         * PERSONAL không có unitIds.
+         * Các scope khác cũng có thể không có đơn vị ACTIVE.
+         *
+         * UUID dự phòng giúp tránh lỗi khi Hibernate xử lý
+         * tham số IN với danh sách rỗng.
+         */
+        List<UUID> queryUnitIds =
+                unitIds == null || unitIds.isEmpty()
+                        ? List.of(EMPTY_UNIT_ID)
+                        : unitIds;
+
+        /*
+         * 3. GATE_OFFICER
+         *
+         * Xem hoạt động Check-in, Checkout và số người
+         * hiện đang ở trong đơn vị trên toàn Trung đoàn.
+         *
+         * Không hiển thị thống kê đăng ký và biểu đồ.
          */
         if ("GATE".equals(scope)) {
 
-            long checkedIn = dashboardRepository.countCheckedIn(
-                    fromDate,
-                    toDate,
-                    scope,
-                    unitIds,
-                    visitorId
-            );
+            long checkedIn =
+                    dashboardRepository.countCheckedIn(
+                            fromDate,
+                            toDate,
+                            scope,
+                            queryUnitIds,
+                            visitorId
+                    );
 
-            long checkedOut = dashboardRepository.countCheckedOut(
-                    fromDate,
-                    toDate,
-                    scope,
-                    unitIds,
-                    visitorId
-            );
+            long checkedOut =
+                    dashboardRepository.countCheckedOut(
+                            fromDate,
+                            toDate,
+                            scope,
+                            queryUnitIds,
+                            visitorId
+                    );
 
             long currentlyInside =
                     dashboardRepository.countCurrentlyInside(
                             fromDate,
                             toDate,
                             scope,
-                            unitIds,
+                            queryUnitIds,
                             visitorId
                     );
 
@@ -117,63 +145,71 @@ public class DashboardService {
             );
         }
 
-        // Tổng số hồ sơ đăng ký.
+        /*
+         * 4. Thống kê tổng quan
+         *
+         * REGIMENT:
+         * Toàn Trung đoàn.
+         *
+         * ASSIGNED_UNITS:
+         * Đơn vị được phân công và các đơn vị cấp dưới.
+         *
+         * PERSONAL:
+         * Hồ sơ do thân nhân hiện tại đăng ký.
+         */
+
         long totalRegistrations =
                 dashboardRepository.countRegistrations(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 );
 
-        // Tổng số người tham gia ACTIVE.
         long totalParticipants =
                 dashboardRepository.countActiveParticipants(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 );
 
-        // Số người đã từng Check-in.
         long checkedIn =
                 dashboardRepository.countCheckedIn(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 );
 
-        // Số người đã Checkout.
         long checkedOut =
                 dashboardRepository.countCheckedOut(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 );
 
-        // Số người hiện đang ở trong đơn vị.
         long currentlyInside =
                 dashboardRepository.countCurrentlyInside(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 );
 
-        // Thống kê hồ sơ theo trạng thái.
+        // 5. Thống kê hồ sơ theo trạng thái.
         List<RegistrationStatusStat> statusStats =
                 dashboardRepository.countRegistrationsByStatus(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 ).stream()
                         .map(row -> new RegistrationStatusStat(
@@ -182,13 +218,13 @@ public class DashboardService {
                         ))
                         .toList();
 
-        // Thống kê hồ sơ và người tham gia theo ngày.
+        // 6. Thống kê hồ sơ và người tham gia theo ngày.
         List<DailyRegistrationStat> dailyStats =
                 dashboardRepository.countDailyRegistrations(
                         fromDate,
                         toDate,
                         scope,
-                        unitIds,
+                        queryUnitIds,
                         visitorId
                 ).stream()
                         .map(row -> new DailyRegistrationStat(
@@ -199,50 +235,60 @@ public class DashboardService {
                         .toList();
 
         /*
-         * Top 8 đơn vị theo lượt đăng ký.
+         * 7. Thống kê theo đơn vị.
          *
-         * Mỗi đơn vị có đường dẫn đầy đủ từ cấp cao nhất
-         * đến đơn vị trực tiếp quản lý quân nhân.
+         * Chỉ cần thiết với REGIMENT và ASSIGNED_UNITS.
+         * PERSONAL không hiển thị biểu đồ đơn vị.
          */
         List<OrganizationUnitStat> organizationStats =
-                dashboardRepository.countRegistrationsByOrganization(
-                        fromDate,
-                        toDate,
-                        scope,
-                        unitIds,
-                        visitorId
-                ).stream()
-                        .map(row -> {
-                            UUID organizationUnitId =
-                                    toUuid(row[0]);
+                List.of();
 
-                            String organizationUnitPath =
-                                    buildOrganizationUnitPath(
-                                            organizationUnitId
-                                    );
+        if (!"PERSONAL".equals(scope)) {
 
-                            return new OrganizationUnitStat(
-                                    organizationUnitId.toString(),
-                                    (String) row[1],
-                                    (String) row[2],
-                                    (String) row[3],
-                                    organizationUnitPath,
-                                    toLong(row[4]),
-                                    toLong(row[5]),
-                                    toLong(row[6]),
-                                    toLong(row[7])
-                            );
-                        })
-                        .sorted(
-                                (first, second) ->
-                                        Long.compare(
-                                                second.registrationCount(),
-                                                first.registrationCount()
-                                        )
-                        )
-                        .limit(TOP_ORGANIZATION_LIMIT)
-                        .toList();
+            organizationStats =
+                    dashboardRepository.countRegistrationsByOrganization(
+                            fromDate,
+                            toDate,
+                            scope,
+                            queryUnitIds,
+                            visitorId
+                    ).stream()
+                            .map(row -> {
 
+                                UUID organizationUnitId =
+                                        toUuid(row[0]);
+
+                                String organizationUnitPath =
+                                        buildOrganizationUnitPath(
+                                                organizationUnitId
+                                        );
+
+                                return new OrganizationUnitStat(
+                                        organizationUnitId == null
+                                                ? null
+                                                : organizationUnitId.toString(),
+                                        (String) row[1],
+                                        (String) row[2],
+                                        (String) row[3],
+                                        organizationUnitPath,
+                                        toLong(row[4]),
+                                        toLong(row[5]),
+                                        toLong(row[6]),
+                                        toLong(row[7])
+                                );
+                            })
+                            .sorted(
+                                    (first, second) ->
+                                            Long.compare(
+                                                    second.registrationCount(),
+                                                    first.registrationCount()
+                                            )
+                            )
+                            .limit(TOP_ORGANIZATION_LIMIT)
+                            .toList();
+        }
+
+        // 8. Trả kết quả Dashboard.
         return new DashboardSummaryResponse(
                 scope,
                 fromDate.toString(),
@@ -262,12 +308,13 @@ public class DashboardService {
      * Tạo đường dẫn cây tổ chức từ đơn vị hiện tại
      * ngược lên đơn vị cấp cao nhất.
      *
+     * Kết quả hiển thị từ cấp cao nhất xuống cấp thấp nhất.
+     *
      * Ví dụ:
      * Trung đoàn 95 (TEST-R95)
      * / Tiểu đoàn 8 (TEST-B8)
      * / Đại đội C5 (C5)
      * / Trung đội 1 (P1)
-     * / Tiểu đội 1 (A1)
      */
     private String buildOrganizationUnitPath(UUID organizationUnitId) {
 
@@ -276,7 +323,6 @@ public class DashboardService {
         }
 
         List<String> pathParts = new ArrayList<>();
-
         Set<UUID> visitedIds = new HashSet<>();
 
         OrganizationUnit currentUnit =
@@ -289,7 +335,7 @@ public class DashboardService {
 
             UUID currentId = currentUnit.getId();
 
-            // Tránh vòng lặp vô hạn nếu dữ liệu cây bị lỗi.
+            // Tránh vòng lặp vô hạn nếu cây tổ chức bị lỗi.
             if (currentId == null || !visitedIds.add(currentId)) {
                 break;
             }
@@ -297,12 +343,10 @@ public class DashboardService {
             String unitName = currentUnit.getUnitName();
             String unitCode = currentUnit.getUnitCode();
 
-            String label;
+            String label = unitName;
 
             if (unitCode != null && !unitCode.isBlank()) {
-                label = unitName + " (" + unitCode + ")";
-            } else {
-                label = unitName;
+                label += " (" + unitCode + ")";
             }
 
             pathParts.add(label);
@@ -311,22 +355,13 @@ public class DashboardService {
         }
 
         // Đảo thứ tự để hiển thị từ cấp cao nhất xuống cấp thấp nhất.
+        Collections.reverse(pathParts);
 
-        return pathParts.stream()
-        .map(part -> {
-            int start = part.lastIndexOf('(');
-            int end = part.lastIndexOf(')');
-
-            if (start >= 0 && end > start) {
-                return part.substring(start + 1, end).trim();
-            }
-
-            return part;
-        })
-        .collect(Collectors.joining("/"));
+        return String.join(" / ", pathParts);
     }
 
     private UUID toUuid(Object value) {
+
         if (value instanceof UUID uuid) {
             return uuid;
         }
@@ -339,6 +374,7 @@ public class DashboardService {
     }
 
     private long toLong(Object value) {
+
         if (value == null) {
             return 0L;
         }

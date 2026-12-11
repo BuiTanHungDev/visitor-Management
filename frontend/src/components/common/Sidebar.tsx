@@ -1,3 +1,4 @@
+
 import { useEffect } from 'react'
 
 import {
@@ -21,7 +22,7 @@ interface MenuItem {
   label: string
   to: string
   permission: string | null
-  role: string | null
+  roles?: string[]
   icon: typeof LayoutDashboard
 }
 
@@ -35,70 +36,81 @@ const menuItems: MenuItem[] = [
     label: 'Tổng quan',
     to: '/dashboard',
     permission: null,
-    role: null,
+    roles: [
+      'ADMIN',
+      'COMMANDER',
+      'COORDINATOR',
+      'GATE_OFFICER',
+      'DUTY_OFFICER',
+    ],
     icon: LayoutDashboard,
   },
   {
     label: 'Danh sách đăng ký',
     to: '/registrations',
     permission: 'REGISTRATION_CREATE',
-    role: null,
+    roles: ['RELATIVE'],
     icon: ClipboardList,
   },
   {
     label: 'Đăng ký thăm khách',
     to: '/registrations/create',
     permission: 'REGISTRATION_CREATE',
-    role: null,
+    roles: ['RELATIVE'],
     icon: ClipboardPlus,
   },
   {
     label: 'Xử lý hồ sơ',
     to: '/registrations/review',
     permission: 'REGISTRATION_REVIEW',
-    role: null,
+    roles: ['ADMIN'],
     icon: ShieldCheck,
   },
   {
     label: 'Quét mã QR tại cổng',
     to: '/gate/scan',
     permission: 'GATE_VERIFY',
-    role: null,
+    roles: ['GATE_OFFICER'],
     icon: ScanLine,
   },
   {
     label: 'Theo dõi & Báo cáo',
     to: '/gate-tracking',
     permission: null,
-    role: null,
+    roles: [
+      'ADMIN',
+      'COMMANDER',
+      'COORDINATOR',
+      'GATE_OFFICER',
+      'DUTY_OFFICER',
+    ],
     icon: FileBarChart2,
   },
   {
     label: 'Quản lý đơn vị',
     to: '/organization-units',
     permission: 'ORGANIZATION_VIEW',
-    role: null,
+    roles: ['ADMIN', 'COMMANDER', 'COORDINATOR'],
     icon: Network,
   },
   {
     label: 'Quản lý quân nhân',
     to: '/soldiers',
     permission: 'SOLDIER_VIEW',
-    role: null,
+    roles: ['ADMIN', 'COMMANDER', 'COORDINATOR'],
     icon: Users,
   },
   {
     label: 'Quản lý tài khoản',
     to: '/admin/users',
     permission: null,
-    role: 'ADMIN',
+    roles: ['ADMIN'],
     icon: Users,
   },
   {
     label: 'Thông tin tài khoản',
     to: '/profile',
     permission: null,
-    role: null,
     icon: UserRound,
   },
 ]
@@ -128,15 +140,24 @@ function Sidebar({
   }, [mobileOpen])
 
   const visibleItems = menuItems.filter((item) => {
-    const hasPermission =
-      item.permission === null ||
-      user?.permissions?.includes(item.permission)
+    if (!user) return false
 
     const hasRole =
-      item.role === null ||
-      user?.roles?.includes(item.role)
+      !item.roles ||
+      item.roles.some((role) => user.roles?.includes(role))
 
-    return hasPermission && hasRole
+    const hasPermission =
+      item.permission === null ||
+      user.permissions?.includes(item.permission)
+
+    // Nếu menu có khai báo role và permission:
+    // chỉ cần thỏa mãn một trong hai điều kiện là được hiển thị.
+    // Tuy nhiên, nếu menu không có role thì chỉ kiểm tra permission.
+    if (item.roles && item.permission) {
+      return hasRole || hasPermission
+    }
+
+    return hasRole && hasPermission
   })
 
   const handleLogout = async () => {

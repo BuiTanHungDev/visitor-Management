@@ -1,10 +1,12 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 
 import AuthLayout from '../app/layouts/AuthLayout'
 import MainLayout from '../app/layouts/MainLayout'
 
 import LoginPage from '../features/auth/pages/LoginPage'
 import RegisterPage from '../features/auth/pages/RegisterPage'
+import { useAuth } from '../features/auth/context/AuthContext'
 
 import ProfilePage from '../features/dashboard/pages/ProfilePage'
 import DashboardPage from '../features/dashboard/pages/DashboardPage'
@@ -24,6 +26,28 @@ import OrganizationManagementPage from '../features/organization-management/page
 
 import ProtectedRoute from './ProtectedRoute'
 
+const DASHBOARD_ROLES = [
+  'ADMIN',
+  'COMMANDER',
+  'COORDINATOR',
+  'GATE_OFFICER',
+  'DUTY_OFFICER',
+]
+
+function DashboardAccessRoute() {
+  const { user } = useAuth()
+
+  const canAccessDashboard = DASHBOARD_ROLES.some((role) =>
+    user?.roles?.includes(role),
+  )
+
+  if (!canAccessDashboard) {
+    return <Navigate to="/registrations" replace />
+  }
+
+  return <Outlet />
+}
+
 function AppRouter() {
   return (
     <Routes>
@@ -34,7 +58,10 @@ function AppRouter() {
 
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          {/* Dashboard chỉ dành cho tài khoản nội bộ */}
+          <Route element={<DashboardAccessRoute />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+          </Route>
 
           <Route path="/gate-tracking" element={<GateTrackingPage />} />
 
