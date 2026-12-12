@@ -1,76 +1,26 @@
-
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   CalendarDays,
   Clock,
-  FileText,
-  MapPin,
   Eye,
+  FileText,
+  Filter,
+  MapPin,
+  Plus,
   RefreshCw,
   Search,
-  Filter,
-  X,
-  Plus,
   Users,
+  X,
 } from 'lucide-react'
 
 import { useAuth } from '../../auth/context/AuthContext'
+import { RegistrationStatusBadge } from '../components/RegistrationStatusBadge'
+import { formatDate, formatTime } from '../constants/registration.constants'
 import registrationService from '../services/registrationService'
-import type {
-  VisitRegistration,
-  RegistrationStatus,
-} from '../types/registration.types'
-
-const statusConfig: Record<
-  string,
-  { label: string; className: string }
-> = {
-  DRAFT: {
-    label: 'Bản nháp',
-    className: 'bg-amber-50 text-amber-700 ring-amber-200',
-  },
-  SUBMITTED: {
-    label: 'Đã gửi',
-    className: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  },
-  UNDER_REVIEW: {
-    label: 'Đang tiếp nhận',
-    className: 'bg-blue-50 text-blue-700 ring-blue-200',
-  },
-  RETURNED: {
-    label: 'Yêu cầu bổ sung',
-    className: 'bg-orange-50 text-orange-700 ring-orange-200',
-  },
-  VERIFIED: {
-    label: 'Đã xác minh',
-    className: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-  },
-  APPROVED: {
-    label: 'Đã phê duyệt',
-    className: 'bg-green-50 text-green-700 ring-green-200',
-  },
-  REJECTED: {
-    label: 'Đã từ chối',
-    className: 'bg-red-50 text-red-700 ring-red-200',
-  },
-  CANCELLED: {
-    label: 'Đã hủy',
-    className: 'bg-gray-50 text-gray-700 ring-gray-200',
-  },
-}
+import type { VisitRegistration } from '../types/registration.types'
 
 type RegistrationViewMode = 'ADMIN' | 'REVIEW' | 'RELATIVE' | 'NONE'
-
-const formatDate = (date: string) => {
-  if (!date) return ''
-  const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year}`
-}
-
-const formatTime = (time: string) => {
-  return time?.slice(0, 5) ?? ''
-}
 
 const RegistrationListPage = () => {
   const { user } = useAuth()
@@ -84,7 +34,6 @@ const RegistrationListPage = () => {
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
 
-  // Xác định vai trò ưu tiên: ADMIN > REGISTRATION_OFFICER > RELATIVE.
   const roles = user?.roles ?? []
 
   const viewMode: RegistrationViewMode = roles.includes('ADMIN')
@@ -95,9 +44,6 @@ const RegistrationListPage = () => {
         ? 'RELATIVE'
         : 'NONE'
 
-  /**
-   * Tải danh sách hồ sơ theo vai trò tài khoản.
-   */
   const fetchRegistrations = async () => {
     if (viewMode === 'NONE') {
       setRegistrations([])
@@ -137,9 +83,6 @@ const RegistrationListPage = () => {
     void fetchRegistrations()
   }, [viewMode])
 
-  /**
-   * Lọc danh sách theo từ khóa, trạng thái và ngày thăm.
-   */
   const filteredRegistrations = useMemo(() => {
     const keyword = searchTerm.trim().toLowerCase()
 
@@ -152,14 +95,12 @@ const RegistrationListPage = () => {
           (registration.registrantName ?? '').toLowerCase().includes(keyword)
 
         const matchesStatus =
-          statusFilter === 'ALL' ||
-          registration.status === statusFilter
+          statusFilter === 'ALL' || registration.status === statusFilter
 
         const matchesFromDate =
           !fromDate || registration.visitDate >= fromDate
 
-        const matchesToDate =
-          !toDate || registration.visitDate <= toDate
+        const matchesToDate = !toDate || registration.visitDate <= toDate
 
         return (
           matchesSearch &&
@@ -182,15 +123,6 @@ const RegistrationListPage = () => {
     setStatusFilter('ALL')
     setFromDate('')
     setToDate('')
-  }
-
-  const getStatusConfig = (status: RegistrationStatus | string) => {
-    return (
-      statusConfig[status] ?? {
-        label: status,
-        className: 'bg-gray-50 text-gray-700 ring-gray-200',
-      }
-    )
   }
 
   const pageTitle =
@@ -238,7 +170,6 @@ const RegistrationListPage = () => {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 sm:space-y-6">
-      {/* Tiêu đề và thao tác */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
@@ -275,7 +206,6 @@ const RegistrationListPage = () => {
         </div>
       </div>
 
-      {/* Thông báo lỗi */}
       {error && (
         <div className="flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-6 text-red-700">{error}</p>
@@ -289,15 +219,12 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Bộ lọc */}
       {!loading && !error && registrations.length > 0 && (
         <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Filter size={18} className="text-gray-500" />
-              <h2 className="font-semibold text-gray-900">
-                Tìm kiếm và lọc
-              </h2>
+              <h2 className="font-semibold text-gray-900">Tìm kiếm và lọc</h2>
             </div>
 
             {hasActiveFilters && (
@@ -408,7 +335,6 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Đang tải */}
       {loading && (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-white px-4 py-16">
           <RefreshCw size={28} className="animate-spin text-blue-600" />
@@ -418,7 +344,6 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Danh sách rỗng */}
       {!loading && !error && registrations.length === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-12 text-center sm:py-16">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50">
@@ -443,7 +368,6 @@ const RegistrationListPage = () => {
         </div>
       )}
 
-      {/* Không tìm thấy kết quả */}
       {!loading &&
         !error &&
         registrations.length > 0 &&
@@ -466,12 +390,9 @@ const RegistrationListPage = () => {
           </div>
         )}
 
-      {/* Các thẻ hồ sơ */}
       {!loading && !error && filteredRegistrations.length > 0 && (
         <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-2 sm:gap-4">
           {filteredRegistrations.map((registration) => {
-            const status = getStatusConfig(registration.status)
-
             const detailPath =
               viewMode === 'RELATIVE'
                 ? `/registrations/${registration.id}`
@@ -492,11 +413,10 @@ const RegistrationListPage = () => {
                     </h3>
                   </div>
 
-                  <span
-                    className={`inline-flex max-w-[48%] shrink-0 items-center justify-center rounded-full px-2.5 py-1 text-center text-xs font-semibold leading-5 ring-1 ring-inset sm:px-3 ${status.className}`}
-                  >
-                    {status.label}
-                  </span>
+                  <RegistrationStatusBadge
+                    status={registration.status}
+                    className="max-w-[48%] leading-5"
+                  />
                 </div>
 
                 <div className="mt-4 flex min-w-0 items-start gap-3">
@@ -504,9 +424,7 @@ const RegistrationListPage = () => {
                     <Users size={20} className="text-blue-600" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs text-gray-500">
-                      Quân nhân được thăm
-                    </p>
+                    <p className="text-xs text-gray-500">Quân nhân được thăm</p>
                     <p className="mt-0.5 break-words font-semibold text-gray-900">
                       {registration.soldierRank
                         ? `${registration.soldierRank} `
@@ -551,9 +469,7 @@ const RegistrationListPage = () => {
                       className="mt-0.5 shrink-0 text-gray-400"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500">
-                        Số người tham gia
-                      </p>
+                      <p className="text-xs text-gray-500">Số người tham gia</p>
                       <p className="mt-0.5 text-sm font-medium text-gray-800">
                         {registration.participants?.filter(
                           (participant) => participant.status === 'ACTIVE',
@@ -569,9 +485,7 @@ const RegistrationListPage = () => {
                       className="mt-0.5 shrink-0 text-gray-400"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500">
-                        Người đăng ký
-                      </p>
+                      <p className="text-xs text-gray-500">Người đăng ký</p>
                       <p className="mt-0.5 break-words text-sm font-medium text-gray-800">
                         {registration.registrantName}
                       </p>

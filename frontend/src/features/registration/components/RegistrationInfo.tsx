@@ -1,52 +1,38 @@
-
 import {
   CalendarDays,
+  ClipboardList,
   Clock,
+  CreditCard,
+  FileText,
+  Heart,
+  Phone,
   User,
   Users,
-  FileText,
-  CreditCard,
-  Phone,
-  Heart,
-  ClipboardList,
 } from 'lucide-react'
-
+import {
+  formatDate,
+  formatDateTime,
+  formatIdentityDocumentType,
+  formatRegistrationChannel,
+  formatTime,
+} from '../constants/registration.constants'
 import type { VisitRegistration } from '../types/registration.types'
 
 interface Props {
   registration: VisitRegistration
+  showSoldierId?: boolean
+  showCreatedAt?: boolean
 }
 
-function formatDate(date: string | null) {
-  if (!date) return 'Chưa có thông tin'
-
-  const [year, month, day] = date.split('-')
-  return `${day}/${month}/${year}`
-}
-
-function formatTime(time: string) {
-  return time ? time.slice(0, 5) : '--:--'
-}
-
-function getIdentityDocumentType(type: string | null) {
-  if (!type) return 'Chưa có thông tin'
-
-  switch (type.toUpperCase()) {
-    case 'CCCD':
-      return 'Căn cước công dân'
-    case 'CMND':
-      return 'Chứng minh nhân dân'
-    case 'PASSPORT':
-      return 'Hộ chiếu'
-    default:
-      return type
-  }
-}
-
-export default function RegistrationInfo({ registration }: Props) {
-  const activeParticipants = registration.participants?.filter(
-    (participant) => participant.status === 'ACTIVE',
-  ) ?? []
+export default function RegistrationInfo({
+  registration,
+  showSoldierId = false,
+  showCreatedAt = false,
+}: Props) {
+  const activeParticipants =
+    registration.participants?.filter(
+      (participant) => participant.status !== 'CANCELLED',
+    ) ?? []
 
   return (
     <div className="space-y-6">
@@ -67,11 +53,7 @@ export default function RegistrationInfo({ registration }: Props) {
           <div>
             <p className="text-sm text-gray-500">Hình thức đăng ký</p>
             <p className="mt-1 font-medium text-gray-900">
-              {registration.registrationChannel === 'ONLINE'
-                ? 'Trực tuyến'
-                : registration.registrationChannel === 'MANUAL'
-                  ? 'Trực tiếp'
-                  : registration.registrationChannel}
+              {formatRegistrationChannel(registration.registrationChannel)}
             </p>
           </div>
 
@@ -97,6 +79,15 @@ export default function RegistrationInfo({ registration }: Props) {
             </p>
           </div>
 
+          {showCreatedAt && (
+            <div className="sm:col-span-2">
+              <p className="text-sm text-gray-500">Ngày tạo hồ sơ</p>
+              <p className="mt-1 font-medium text-gray-900">
+                {formatDateTime(registration.createdAt)}
+              </p>
+            </div>
+          )}
+
           <div className="sm:col-span-2">
             <div className="flex items-center gap-2 text-sm text-gray-500">
               <FileText size={16} />
@@ -110,9 +101,7 @@ export default function RegistrationInfo({ registration }: Props) {
           {registration.notes && (
             <div className="sm:col-span-2">
               <p className="text-sm text-gray-500">Ghi chú</p>
-              <p className="mt-1 text-gray-900">
-                {registration.notes}
-              </p>
+              <p className="mt-1 text-gray-900">{registration.notes}</p>
             </div>
           )}
         </div>
@@ -125,20 +114,31 @@ export default function RegistrationInfo({ registration }: Props) {
           Thông tin quân nhân
         </h2>
 
-        <p className="text-sm text-gray-500">Họ và tên</p>
-        <p className="mt-1 text-lg font-semibold text-gray-900">
-          {registration.soldierRank
-            ? `${registration.soldierRank} `
-            : ''}
-          {registration.soldierName}
-        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <p className="text-sm text-gray-500">Họ và tên</p>
+            <p className="mt-1 text-lg font-semibold text-gray-900">
+              {registration.soldierRank ? `${registration.soldierRank} ` : ''}
+              {registration.soldierName}
+            </p>
+          </div>
+
+          {showSoldierId && (
+            <div>
+              <p className="text-sm text-gray-500">Mã quân nhân</p>
+              <p className="mt-1 break-all font-medium text-gray-900">
+                {registration.soldierId || 'Chưa có thông tin'}
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Danh sách người tham gia */}
+      {/* Danh sách thân nhân tham gia */}
       <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-gray-900">
           <Users size={20} className="text-blue-600" />
-          Danh sách thân nhân tham gia
+          Danh sách thân nhân tham gia ({activeParticipants.length})
         </h2>
 
         <div className="space-y-4">
@@ -147,7 +147,6 @@ export default function RegistrationInfo({ registration }: Props) {
               key={participant.participantId}
               className="rounded-lg border border-gray-200 bg-gray-50 p-4"
             >
-              {/* Họ tên và vai trò */}
               <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                 <p className="font-semibold text-gray-900">
                   {index + 1}. {participant.fullName}
@@ -166,7 +165,6 @@ export default function RegistrationInfo({ registration }: Props) {
                 </span>
               </div>
 
-              {/* Thông tin chi tiết */}
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -194,7 +192,7 @@ export default function RegistrationInfo({ registration }: Props) {
                     Loại giấy tờ
                   </div>
                   <p className="mt-1 text-sm font-medium text-gray-900">
-                    {getIdentityDocumentType(
+                    {formatIdentityDocumentType(
                       participant.identityDocumentType,
                     )}
                   </p>

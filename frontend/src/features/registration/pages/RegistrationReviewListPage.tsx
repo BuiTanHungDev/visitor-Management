@@ -1,68 +1,25 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Search,
-  RefreshCw,
-  LoaderCircle,
-  FileText,
   CalendarDays,
-  User,
-  ShieldCheck,
+  CheckCircle2,
   ChevronRight,
   ClipboardList,
-  CheckCircle2,
   Clock,
+  FileText,
+  LoaderCircle,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  User,
 } from 'lucide-react'
 
+import { RegistrationStatusBadge } from '../components/RegistrationStatusBadge'
+import { formatDate, formatTime } from '../constants/registration.constants'
 import registrationService from '../services/registrationService'
 import type { VisitRegistration } from '../types/registration.types'
 
 type QueueType = 'REVIEW' | 'APPROVAL'
-
-function formatDate(value?: string | null) {
-  if (!value) return 'Chưa có thông tin'
-
-  const parts = value.split('-')
-
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`
-  }
-
-  return value
-}
-
-function formatTime(value?: string | null) {
-  if (!value) return '--:--'
-  return value.slice(0, 5)
-}
-
-function getStatus(status: string) {
-  switch (status) {
-    case 'SUBMITTED':
-      return {
-        label: 'Chờ tiếp nhận',
-        className: 'bg-blue-100 text-blue-700',
-      }
-
-    case 'UNDER_REVIEW':
-      return {
-        label: 'Đang xử lý',
-        className: 'bg-amber-100 text-amber-700',
-      }
-
-    case 'VERIFIED':
-      return {
-        label: 'Chờ Chỉ huy phê duyệt',
-        className: 'bg-indigo-100 text-indigo-700',
-      }
-
-    default:
-      return {
-        label: status,
-        className: 'bg-gray-100 text-gray-700',
-      }
-  }
-}
 
 export default function RegistrationReviewListPage() {
   const [registrations, setRegistrations] = useState<VisitRegistration[]>([])
@@ -121,8 +78,7 @@ export default function RegistrationReviewListPage() {
         registration.registrantName.toLowerCase().includes(normalizedKeyword)
 
       const matchesStatus =
-        statusFilter === 'ALL' ||
-        registration.status === statusFilter
+        statusFilter === 'ALL' || registration.status === statusFilter
 
       return matchesKeyword && matchesStatus
     })
@@ -142,7 +98,6 @@ export default function RegistrationReviewListPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-      {/* Tiêu đề */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
@@ -173,7 +128,6 @@ export default function RegistrationReviewListPage() {
         </button>
       </div>
 
-      {/* Hai nhóm công việc */}
       <div className="grid grid-cols-1 gap-2 rounded-xl border border-gray-200 bg-white p-2 shadow-sm sm:grid-cols-2 sm:gap-3">
         <button
           type="button"
@@ -238,7 +192,6 @@ export default function RegistrationReviewListPage() {
         </button>
       </div>
 
-      {/* Thống kê */}
       {isApprovalQueue ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
@@ -246,10 +199,7 @@ export default function RegistrationReviewListPage() {
               <p className="text-xs text-gray-500 sm:text-sm">
                 Tổng hồ sơ chờ phê duyệt
               </p>
-              <FileText
-                className="shrink-0 text-indigo-600"
-                size={20}
-              />
+              <FileText className="shrink-0 text-indigo-600" size={20} />
             </div>
 
             <p className="mt-2 text-2xl font-bold text-indigo-600 sm:mt-3 sm:text-3xl">
@@ -262,10 +212,7 @@ export default function RegistrationReviewListPage() {
               <p className="text-xs text-gray-500 sm:text-sm">
                 Hồ sơ đã xác minh
               </p>
-              <CheckCircle2
-                className="shrink-0 text-green-600"
-                size={20}
-              />
+              <CheckCircle2 className="shrink-0 text-green-600" size={20} />
             </div>
 
             <p className="mt-2 text-2xl font-bold text-green-600 sm:mt-3 sm:text-3xl">
@@ -291,10 +238,7 @@ export default function RegistrationReviewListPage() {
           <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-2">
               <p className="text-xs text-gray-500 sm:text-sm">Chờ tiếp nhận</p>
-              <CalendarDays
-                className="shrink-0 text-blue-600"
-                size={20}
-              />
+              <CalendarDays className="shrink-0 text-blue-600" size={20} />
             </div>
 
             <p className="mt-2 text-2xl font-bold text-blue-600 sm:mt-3 sm:text-3xl">
@@ -305,10 +249,7 @@ export default function RegistrationReviewListPage() {
           <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-5">
             <div className="flex items-start justify-between gap-2">
               <p className="text-xs text-gray-500 sm:text-sm">Đang xử lý</p>
-              <ShieldCheck
-                className="shrink-0 text-amber-600"
-                size={20}
-              />
+              <ShieldCheck className="shrink-0 text-amber-600" size={20} />
             </div>
 
             <p className="mt-2 text-2xl font-bold text-amber-600 sm:mt-3 sm:text-3xl">
@@ -318,7 +259,6 @@ export default function RegistrationReviewListPage() {
         </div>
       )}
 
-      {/* Tìm kiếm và lọc */}
       <div className="rounded-xl border border-gray-200 bg-white p-3.5 shadow-sm sm:p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px] sm:gap-4">
           <div className="relative min-w-0">
@@ -355,14 +295,12 @@ export default function RegistrationReviewListPage() {
         </div>
       </div>
 
-      {/* Thông báo lỗi */}
       {error && (
         <div className="break-words rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700 sm:p-4 sm:text-sm">
           {error}
         </div>
       )}
 
-      {/* Danh sách */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-4 py-3.5 sm:px-5 sm:py-4">
           <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
@@ -405,7 +343,6 @@ export default function RegistrationReviewListPage() {
           </div>
         ) : (
           <>
-            {/* Giao diện máy tính */}
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-600">
@@ -423,133 +360,116 @@ export default function RegistrationReviewListPage() {
                 </thead>
 
                 <tbody className="divide-y divide-gray-100">
-                  {filteredRegistrations.map((registration) => {
-                    const status = getStatus(registration.status)
+                  {filteredRegistrations.map((registration) => (
+                    <tr key={registration.id} className="hover:bg-gray-50">
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold text-blue-700">
+                        {registration.registrationCode}
+                      </td>
 
-                    return (
-                      <tr
-                        key={registration.id}
-                        className="hover:bg-gray-50"
-                      >
-                        <td className="whitespace-nowrap px-5 py-4 font-semibold text-blue-700">
-                          {registration.registrationCode}
-                        </td>
+                      <td className="px-5 py-4">
+                        <p className="font-medium text-gray-900">
+                          {registration.soldierName}
+                        </p>
+                        <p className="mt-1 text-xs text-gray-500">
+                          {registration.soldierRank || 'Chưa có cấp bậc'}
+                        </p>
+                      </td>
 
-                        <td className="px-5 py-4">
-                          <p className="font-medium text-gray-900">
-                            {registration.soldierName}
-                          </p>
-                          <p className="mt-1 text-xs text-gray-500">
-                            {registration.soldierRank || 'Chưa có cấp bậc'}
-                          </p>
-                        </td>
+                      <td className="px-5 py-4 text-gray-700">
+                        {registration.registrantName}
+                      </td>
 
-                        <td className="px-5 py-4 text-gray-700">
-                          {registration.registrantName}
-                        </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-gray-700">
+                        {formatDate(registration.visitDate)}
+                      </td>
 
-                        <td className="whitespace-nowrap px-5 py-4 text-gray-700">
-                          {formatDate(registration.visitDate)}
-                        </td>
+                      <td className="whitespace-nowrap px-5 py-4 text-gray-700">
+                        {formatTime(registration.expectedArrivalTime)}
+                        {' - '}
+                        {formatTime(registration.expectedDepartureTime)}
+                      </td>
 
-                        <td className="whitespace-nowrap px-5 py-4 text-gray-700">
-                          {formatTime(registration.expectedArrivalTime)}
-                          {' - '}
-                          {formatTime(registration.expectedDepartureTime)}
-                        </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        <RegistrationStatusBadge status={registration.status} />
+                      </td>
 
-                        <td className="whitespace-nowrap px-5 py-4">
-                          <span
-                            className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${status.className}`}
-                          >
-                            {status.label}
-                          </span>
-                        </td>
-
-                        <td className="whitespace-nowrap px-5 py-4 text-right">
-                          <Link
-                            to={`/registrations/review/${registration.id}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-2 font-medium text-blue-700 hover:bg-blue-100"
-                          >
-                            {isApprovalQueue ? 'Xem và phê duyệt' : 'Xem hồ sơ'}
-                            <ChevronRight size={16} />
-                          </Link>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                        <Link
+                          to={`/registrations/review/${registration.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-50 px-3 py-2 font-medium text-blue-700 hover:bg-blue-100"
+                        >
+                          {isApprovalQueue ? 'Xem và phê duyệt' : 'Xem hồ sơ'}
+                          <ChevronRight size={16} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Giao diện điện thoại & máy tính bảng */}
             <div className="divide-y divide-gray-100 lg:hidden">
-              {filteredRegistrations.map((registration) => {
-                const status = getStatus(registration.status)
-
-                return (
-                  <Link
-                    key={registration.id}
-                    to={`/registrations/review/${registration.id}`}
-                    className="block space-y-2.5 p-3.5 transition hover:bg-gray-50 active:bg-gray-100 sm:space-y-3 sm:p-4"
-                  >
-                    <div className="flex items-start justify-between gap-2.5">
-                      <div className="min-w-0">
-                        <p className="break-all text-xs font-semibold text-blue-700 sm:text-sm">
-                          {registration.registrationCode}
+              {filteredRegistrations.map((registration) => (
+                <Link
+                  key={registration.id}
+                  to={`/registrations/review/${registration.id}`}
+                  className="block space-y-2.5 p-3.5 transition hover:bg-gray-50 active:bg-gray-100 sm:space-y-3 sm:p-4"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <p className="break-all text-xs font-semibold text-blue-700 sm:text-sm">
+                        {registration.registrationCode}
+                      </p>
+                      <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
+                        {registration.soldierName}
+                      </p>
+                      {registration.soldierRank && (
+                        <p className="text-xs text-gray-500">
+                          {registration.soldierRank}
                         </p>
-                        <p className="mt-1 break-words text-sm font-semibold text-gray-900 sm:text-base">
-                          {registration.soldierName}
-                        </p>
-                        {registration.soldierRank && (
-                          <p className="text-xs text-gray-500">
-                            {registration.soldierRank}
-                          </p>
-                        )}
-                      </div>
-
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:px-3 sm:text-xs ${status.className}`}
-                      >
-                        {status.label}
-                      </span>
+                      )}
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs text-gray-600 sm:text-sm">
-                      <User size={15} className="shrink-0 text-gray-400" />
-                      <span className="truncate">
-                        {registration.registrantName}
-                      </span>
-                    </div>
+                    <RegistrationStatusBadge
+                      status={registration.status}
+                      className="px-2.5 text-[11px] sm:px-3 sm:text-xs"
+                    />
+                  </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 sm:text-sm">
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarDays
-                          size={14}
-                          className="shrink-0 text-gray-400"
-                        />
-                        {formatDate(registration.visitDate)}
-                      </span>
+                  <div className="flex items-center gap-2 text-xs text-gray-600 sm:text-sm">
+                    <User size={15} className="shrink-0 text-gray-400" />
+                    <span className="truncate">
+                      {registration.registrantName}
+                    </span>
+                  </div>
 
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock size={14} className="shrink-0 text-gray-400" />
-                        {formatTime(registration.expectedArrivalTime)}
-                        {' - '}
-                        {formatTime(registration.expectedDepartureTime)}
-                      </span>
-                    </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500 sm:text-sm">
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays
+                        size={14}
+                        className="shrink-0 text-gray-400"
+                      />
+                      {formatDate(registration.visitDate)}
+                    </span>
 
-                    <div className="flex items-center justify-end gap-1 pt-0.5 text-xs font-medium text-blue-700 sm:text-sm">
-                      <span>
-                        {isApprovalQueue
-                          ? 'Xem và phê duyệt hồ sơ'
-                          : 'Xem và xử lý hồ sơ'}
-                      </span>
-                      <ChevronRight size={16} />
-                    </div>
-                  </Link>
-                )
-              })}
+                    <span className="inline-flex items-center gap-1.5">
+                      <Clock size={14} className="shrink-0 text-gray-400" />
+                      {formatTime(registration.expectedArrivalTime)}
+                      {' - '}
+                      {formatTime(registration.expectedDepartureTime)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1 pt-0.5 text-xs font-medium text-blue-700 sm:text-sm">
+                    <span>
+                      {isApprovalQueue
+                        ? 'Xem và phê duyệt hồ sơ'
+                        : 'Xem và xử lý hồ sơ'}
+                    </span>
+                    <ChevronRight size={16} />
+                  </div>
+                </Link>
+              ))}
             </div>
           </>
         )}

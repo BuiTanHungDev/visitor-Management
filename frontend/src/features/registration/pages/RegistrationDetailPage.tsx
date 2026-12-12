@@ -1,79 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
-  ArrowLeft,
-  RefreshCw,
-  Send,
-  LoaderCircle,
   AlertCircle,
-  Pencil,
+  ArrowLeft,
   FileCheck,
   Info,
+  LoaderCircle,
+  Pencil,
+  RefreshCw,
+  Send,
 } from 'lucide-react'
-
-import registrationService from '../services/registrationService'
-import type { VisitRegistration } from '../types/registration.types'
 
 import RegistrationInfo from '../components/RegistrationInfo'
 import RegistrationQRCode from '../components/RegistrationQRCode'
-
-function getStatus(status: string) {
-  switch (status) {
-    case 'SUBMITTED':
-      return {
-        label: 'Đã gửi hồ sơ',
-        className: 'bg-blue-100 text-blue-700',
-      }
-
-    case 'DRAFT':
-      return {
-        label: 'Bản nháp',
-        className: 'bg-yellow-100 text-yellow-700',
-      }
-
-    case 'UNDER_REVIEW':
-      return {
-        label: 'Đang được tiếp nhận, kiểm tra',
-        className: 'bg-indigo-100 text-indigo-700',
-      }
-
-    case 'RETURNED':
-      return {
-        label: 'Đã trả lại – cần chỉnh sửa',
-        className: 'bg-orange-100 text-orange-700',
-      }
-
-    case 'VERIFIED':
-      return {
-        label: 'Đã xác minh',
-        className: 'bg-cyan-100 text-cyan-700',
-      }
-
-    case 'APPROVED':
-      return {
-        label: 'Đã phê duyệt',
-        className: 'bg-green-100 text-green-700',
-      }
-
-    case 'REJECTED':
-      return {
-        label: 'Bị từ chối',
-        className: 'bg-red-100 text-red-700',
-      }
-
-    case 'CANCELLED':
-      return {
-        label: 'Đã hủy',
-        className: 'bg-gray-100 text-gray-700',
-      }
-
-    default:
-      return {
-        label: 'Chưa xác định',
-        className: 'bg-gray-100 text-gray-700',
-      }
-  }
-}
+import { RegistrationStatusBadge } from '../components/RegistrationStatusBadge'
+import registrationService from '../services/registrationService'
+import type { VisitRegistration } from '../types/registration.types'
 
 export default function RegistrationDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -192,18 +134,14 @@ export default function RegistrationDetailPage() {
     )
   }
 
-  const status = getStatus(registration.status)
-
   const canEdit =
-    registration.status === 'DRAFT' ||
-    registration.status === 'RETURNED'
+    registration.status === 'DRAFT' || registration.status === 'RETURNED'
 
   const isReturned = registration.status === 'RETURNED'
   const isApproved = registration.status === 'APPROVED'
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-4 overflow-x-hidden px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6">
-      {/* Tiêu đề */}
       <div>
         <Link
           to="/registrations"
@@ -227,15 +165,13 @@ export default function RegistrationDetailPage() {
             </p>
           </div>
 
-          <span
-            className={`w-fit shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold sm:px-4 sm:py-2 sm:text-sm ${status.className}`}
-          >
-            {status.label}
-          </span>
+          <RegistrationStatusBadge
+            status={registration.status}
+            className="px-3.5 py-1.5 sm:px-4 sm:py-2 sm:text-sm"
+          />
         </div>
       </div>
 
-      {/* Thông báo hồ sơ bị trả */}
       {isReturned && (
         <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 sm:p-5">
           <div className="flex items-start gap-3">
@@ -269,7 +205,6 @@ export default function RegistrationDetailPage() {
         </div>
       )}
 
-      {/* Thao tác bản nháp và hồ sơ bị trả */}
       {canEdit && (
         <div
           className={`rounded-xl border p-4 sm:p-5 ${
@@ -340,7 +275,6 @@ export default function RegistrationDetailPage() {
         </div>
       )}
 
-      {/* Thông báo gửi thành công */}
       {successMessage && (
         <div className="flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-3.5 text-green-800 sm:p-4">
           <FileCheck size={20} className="mt-0.5 shrink-0" />
@@ -350,7 +284,6 @@ export default function RegistrationDetailPage() {
         </div>
       )}
 
-      {/* Thông tin quy trình */}
       {registration.status === 'SUBMITTED' && (
         <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-blue-800 sm:p-4">
           <Info size={20} className="mt-0.5 shrink-0" />
@@ -361,7 +294,6 @@ export default function RegistrationDetailPage() {
         </div>
       )}
 
-      {/* Nội dung */}
       <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-4 sm:space-y-6 lg:col-span-2">
           <RegistrationInfo registration={registration} />
