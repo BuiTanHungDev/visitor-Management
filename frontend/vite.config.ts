@@ -11,8 +11,8 @@ export default defineConfig({
     port: 5173,
 
     https: {
-      key: readFileSync('C:/Tool/mkcert/localhost+4-key.pem'),
-      cert: readFileSync('C:/Tool/mkcert/localhost+4.pem'),
+      key: readFileSync('C:/Tool/mkcert/key.pem'),
+      cert: readFileSync('C:/Tool/mkcert/cert.pem'),
     },
 
     proxy: {

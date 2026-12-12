@@ -8,6 +8,11 @@ import {
     Search,
     Users,
     Building2,
+    Pencil,
+    KeyRound,
+    Lock,
+    LockOpen,
+    ShieldCheck,
 } from 'lucide-react'
 
 import {
@@ -37,6 +42,11 @@ export interface UserAccountListSectionProps {
     onSelectUser: (user: UserResponse) => void
     onPreviousPage: () => void
     onNextPage: () => void
+    onEditUser: (user: UserResponse) => void
+    onResetPassword: (user: UserResponse) => void
+    onLockUser: (user: UserResponse) => void
+    onUnlockUser: (user: UserResponse) => void
+    onSelectOrganizationAssignment: (user: UserResponse) => void
 }
 
 export function UserAccountListSection({
@@ -52,6 +62,11 @@ export function UserAccountListSection({
     onSelectUser,
     onPreviousPage,
     onNextPage,
+    onEditUser,
+    onResetPassword,
+    onLockUser,
+    onUnlockUser,
+    onSelectOrganizationAssignment,
 }: UserAccountListSectionProps) {
 
     const hasRole = (user: UserResponse, role: string) =>
@@ -67,15 +82,30 @@ export function UserAccountListSection({
     const canShowOrganization = (user: UserResponse) =>
         !isAdmin(user) && !isGateOfficer(user) && !isRelative(user)
 
-    /**
-     * Hiển thị phạm vi phụ trách theo nghiệp vụ,
-     * không đưa mã kỹ thuật lên giao diện.
-     */
+    const getRoleClass = (roleCode: string) => {
+        if (roleCode === 'ADMIN') {
+            return 'bg-purple-50 text-purple-700 ring-purple-200'
+        }
+
+        if (roleCode === 'RELATIVE') {
+            return 'bg-blue-50 text-blue-700 ring-blue-200'
+        }
+
+        if (roleCode === 'DUTY_OFFICER') {
+            return 'bg-orange-50 text-orange-700 ring-orange-200'
+        }
+
+        if (roleCode === 'GATE_OFFICER') {
+            return 'bg-amber-50 text-amber-700 ring-amber-200'
+        }
+
+        return 'bg-slate-50 text-slate-700 ring-slate-200'
+    }
+
+
     const renderOrganizationAssignments = (user: UserResponse) => {
         if (!canShowOrganization(user)) {
-            return (
-                <span className="text-xs text-slate-300">—</span>
-            )
+            return <span className="text-xs text-slate-300">—</span>
         }
 
         const assignments = user.organizationAssignments ?? []
@@ -93,12 +123,11 @@ export function UserAccountListSection({
         return (
             <div className="flex flex-col gap-2">
                 {assignments.map((unit) => {
-                    // Trực ban khối trực thuộc được phân công ở cấp Trung đoàn.
-                    // Không hiển thị tên Trung đoàn hoặc mã e95.
                     const unitLabel =
-                        isDutyOfficer && unit.unitType === 'REGIMENT'
+                        isDutyOfficer &&
+                            unit.organizationUnitType === 'REGIMENT'
                             ? 'Trực ban khối trực thuộc'
-                            : unit.unitName
+                            : unit.organizationUnitName
 
                     return (
                         <div
@@ -109,8 +138,7 @@ export function UserAccountListSection({
                                 size={14}
                                 className="mt-0.5 shrink-0 text-slate-400"
                             />
-
-                            <span className="text-xs font-medium text-slate-700">
+                            <span className="text-xs font-medium leading-5 text-slate-700">
                                 {unitLabel}
                             </span>
                         </div>
@@ -120,43 +148,44 @@ export function UserAccountListSection({
         )
     }
 
-    const renderRoleBadges = (user: UserResponse) => (
-        <div className="flex flex-wrap gap-1.5">
-            {(user.roleCodes ?? []).length > 0 ? (
-                user.roleCodes.map((roleCode) => (
-                    <span
-                        key={roleCode}
-                        className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-medium ${
-                            roleCode === 'ADMIN'
-                                ? 'bg-purple-100 text-purple-700'
-                                : roleCode === 'RELATIVE'
-                                    ? 'bg-blue-50 text-blue-700'
-                                    : 'bg-amber-50 text-amber-700'
-                        }`}
-                    >
-                        {getRoleLabel(roleCode)}
-                    </span>
-                ))
-            ) : (
+    const renderRoleBadges = (user: UserResponse) => {
+        const roles = user.roleCodes ?? []
+
+        if (roles.length === 0) {
+            return (
                 <span className="text-xs text-slate-400">
                     Chưa được phân quyền
                 </span>
-            )}
-        </div>
-    )
+            )
+        }
+
+        return (
+            <div className="flex flex-wrap gap-1.5">
+                {roles.map((roleCode, index) => (
+                    <span
+                        key={roleCode}
+                        className={`inline-flex items-center whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold ring-1 ring-inset ${getRoleClass(roleCode)} ${index > 0 ? 'opacity-85' : ''}`}
+                    >
+                        {getRoleLabel(roleCode)}
+                    </span>
+                ))}
+            </div>
+        )
+    }
 
     const renderPermissionAction = (user: UserResponse) => {
         if (isAdmin(user)) {
             return (
-                <span className="text-xs font-semibold text-purple-700">
+                <div className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg bg-purple-50 px-2.5 text-xs font-semibold text-purple-700 ring-1 ring-inset ring-purple-100">
+                    <ShieldCheck size={14} />
                     Toàn quyền
-                </span>
+                </div>
             )
         }
 
         if (isRelative(user)) {
             return (
-                <span className="text-xs text-slate-400">
+                <span className="inline-flex min-h-8 items-center justify-center rounded-lg bg-slate-50 px-2.5 text-xs text-slate-400 ring-1 ring-inset ring-slate-200">
                     Không áp dụng
                 </span>
             )
@@ -166,35 +195,155 @@ export function UserAccountListSection({
             <button
                 type="button"
                 onClick={() => onSelectUser(user)}
-                className="inline-flex min-h-[36px] items-center justify-center rounded-lg border border-blue-200 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50"
+                className="inline-flex min-h-8 items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50"
             >
+                <ShieldCheck size={14} />
                 Phân quyền
             </button>
         )
     }
 
+    const renderAccountActions = (user: UserResponse) => {
+        const locked = user.status === 'LOCKED'
+
+        const actionClass =
+            'inline-flex min-h-9 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border bg-white px-2 py-1.5 text-xs font-medium transition'
+
+        return (
+            <div className="grid w-full grid-cols-2 gap-1.5">
+                <button
+                    type="button"
+                    title="Sửa thông tin tài khoản"
+                    onClick={() => onEditUser(user)}
+                    className={`${actionClass} border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50`}
+                >
+                    <Pencil size={13} />
+                    Sửa
+                </button>
+
+                <button
+                    type="button"
+                    title="Đặt lại mật khẩu"
+                    onClick={() => onResetPassword(user)}
+                    className={`${actionClass} border-amber-200 text-amber-700 hover:bg-amber-50`}
+                >
+                    <KeyRound size={13} />
+                    Đặt lại MK
+                </button>
+
+                {!isAdmin(user) ? (
+                    locked ? (
+                        <button
+                            type="button"
+                            title="Mở khóa tài khoản"
+                            onClick={() => onUnlockUser(user)}
+                            className={`${actionClass} border-green-200 text-green-700 hover:bg-green-50`}
+                        >
+                            <LockOpen size={13} />
+                            Mở khóa
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            title="Khóa tài khoản"
+                            onClick={() => onLockUser(user)}
+                            className={`${actionClass} border-red-200 text-red-700 hover:bg-red-50`}
+                        >
+                            <Lock size={13} />
+                            Khóa
+                        </button>
+                    )
+                ) : (
+                    <div className="flex min-h-9 items-center justify-center">
+                        <span className="text-[11px] text-slate-300">
+                            Tài khoản quản trị
+                        </span>
+                    </div>
+                )}
+                {hasRole(user, 'COORDINATOR') && (
+                    <button
+                        type="button"
+                        onClick={() => onSelectOrganizationAssignment(user)}
+                        className="inline-flex items-center gap-2 rounded-lg border border-blue-200 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50"
+                    >
+                        <Building2 size={16} />
+                        Phân công đơn vị
+                    </button>
+                )}
+                {renderPermissionAction(user)}
+            </div>
+        )
+    }
+
+    const renderAccountIdentity = (user: UserResponse) => (
+        <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-50 to-indigo-100 text-sm font-bold text-blue-700 ring-1 ring-inset ring-blue-100">
+                {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
+            </div>
+
+            <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-slate-800">
+                    {user.fullName}
+                </p>
+
+                <p className="mt-0.5 truncate text-xs text-slate-500">
+                    @{user.username || '—'}
+                </p>
+
+                {user.email && (
+                    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+                        <Mail size={12} className="shrink-0 text-slate-400" />
+                        <span className="truncate">{user.email}</span>
+                    </p>
+                )}
+
+                {user.phone && (
+                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                        <Phone size={12} className="shrink-0 text-slate-400" />
+                        <span>{user.phone}</span>
+                    </p>
+                )}
+            </div>
+        </div>
+    )
+
+    const renderStatus = (user: UserResponse) => (
+        <span
+            className={`inline-flex min-h-7 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${getStatusClass(user.status)}`}
+        >
+            <span className="h-1.5 w-1.5 rounded-full bg-current" />
+            {getStatusLabel(user.status)}
+        </span>
+    )
+
     return (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
 
-            {/* Tiêu đề và tìm kiếm */}
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-                <div className="min-w-0">
-                    <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-                        {activeTab === 'RELATIVE'
-                            ? 'Danh sách thân nhân quân nhân'
-                            : 'Danh sách cán bộ đơn vị'}
-                    </h2>
+            {/* Header */}
+            <div className="flex flex-col gap-4 border-b border-slate-100 bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4">
+                <div>
+                    <div className="flex items-center gap-2">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                            <Users size={17} />
+                        </div>
 
-                    <p className="mt-1 text-xs text-slate-500">
+                        <h2 className="text-sm font-bold text-slate-900 sm:text-base">
+                            {activeTab === 'RELATIVE'
+                                ? 'Danh sách thân nhân quân nhân'
+                                : 'Danh sách cán bộ đơn vị'}
+                        </h2>
+                    </div>
+
+                    <p className="mt-1.5 pl-10 text-xs text-slate-500">
                         {activeTab === 'RELATIVE'
-                            ? 'Các tài khoản thân nhân quân nhân'
+                            ? 'Quản lý thông tin tài khoản thân nhân'
                             : 'Quản lý tài khoản và phạm vi công tác của cán bộ'}
                     </p>
                 </div>
 
                 <div className="relative w-full sm:max-w-xs">
                     <Search
-                        size={17}
+                        size={16}
                         className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                     />
 
@@ -203,25 +352,23 @@ export function UserAccountListSection({
                         value={keyword}
                         onChange={(event) => onChangeKeyword(event.target.value)}
                         placeholder="Tìm tên, tài khoản, email..."
-                        className="min-h-[40px] w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                        className="min-h-10 w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-50"
                     />
                 </div>
             </div>
 
-            {/* Thông báo lỗi */}
+            {/* Error */}
             {error && (
-                <div className="m-3.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-700 sm:m-4 sm:px-4 sm:text-sm">
+                <div className="m-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                     {error}
                 </div>
             )}
 
-            {/* Nội dung */}
+            {/* Content */}
             {loading ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-slate-500">
                     <RefreshCw size={24} className="animate-spin" />
-                    <p className="text-xs sm:text-sm">
-                        Đang tải danh sách tài khoản...
-                    </p>
+                    <p className="text-sm">Đang tải danh sách tài khoản...</p>
                 </div>
             ) : error ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-center">
@@ -232,24 +379,25 @@ export function UserAccountListSection({
                     <button
                         type="button"
                         onClick={onRetry}
-                        className="min-h-[40px] rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                        className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700"
                     >
+                        <RefreshCw size={14} />
                         Thử tải lại
                     </button>
                 </div>
             ) : users.length === 0 ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 text-center">
-                    <div className="rounded-full bg-slate-100 p-4 text-slate-400">
+                    <div className="rounded-2xl bg-slate-100 p-4 text-slate-400">
                         <Users size={28} />
                     </div>
 
-                    <p className="text-sm font-medium text-slate-700">
+                    <p className="text-sm font-semibold text-slate-700">
                         {keyword
                             ? 'Không tìm thấy tài khoản phù hợp'
                             : 'Chưa có tài khoản nào'}
                     </p>
 
-                    <p className="text-xs text-slate-500 sm:text-sm">
+                    <p className="text-xs text-slate-500">
                         {keyword
                             ? 'Thử tìm kiếm bằng từ khóa khác.'
                             : 'Danh sách tài khoản hiện đang trống.'}
@@ -262,63 +410,40 @@ export function UserAccountListSection({
                         {users.map((user) => (
                             <div
                                 key={`mobile-${user.id}`}
-                                className="space-y-3 p-3.5 sm:p-4"
+                                className="space-y-3 p-4 transition hover:bg-slate-50/70"
                             >
-                                <div className="flex items-start justify-between gap-2.5">
-                                    <div className="flex min-w-0 items-center gap-3">
-                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
-                                            {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                                        </div>
-
-                                        <div className="min-w-0">
-                                            <p className="break-words text-sm font-semibold text-slate-800">
-                                                {user.fullName}
-                                            </p>
-
-                                            <p className="truncate text-xs text-slate-500">
-                                                @{user.username || '—'}
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <span
-                                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
-                                    >
-                                        {getStatusLabel(user.status)}
-                                    </span>
+                                <div className="flex items-start justify-between gap-3">
+                                    {renderAccountIdentity(user)}
+                                    {renderStatus(user)}
                                 </div>
 
-                                <div className="space-y-1.5 break-words text-xs text-slate-600">
-                                    <p className="flex items-center gap-2">
-                                        <Mail size={14} className="shrink-0 text-slate-400" />
-                                        <span>{user.email || 'Chưa cập nhật email'}</span>
+                                <div>
+                                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                        Vai trò
                                     </p>
-
-                                    <p className="flex items-center gap-2">
-                                        <Phone size={14} className="shrink-0 text-slate-400" />
-                                        <span>{user.phone || 'Chưa cập nhật số điện thoại'}</span>
-                                    </p>
+                                    {renderRoleBadges(user)}
                                 </div>
-
-                                {renderRoleBadges(user)}
 
                                 {activeTab === 'STAFF' && canShowOrganization(user) && (
-                                    <div className="border-t border-slate-100 pt-2.5">
-                                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                                    <div className="border-t border-slate-100 pt-3">
+                                        <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                                             Phạm vi phụ trách
                                         </p>
                                         {renderOrganizationAssignments(user)}
                                     </div>
                                 )}
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-                                    <span>
-                                        Đăng nhập gần nhất: {formatDate(user.lastLoginAt)}
-                                    </span>
+                                <div className="border-t border-slate-100 pt-2.5">
+                                    <p className="text-xs text-slate-500">
+                                        Đăng nhập gần nhất:{' '}
+                                        <span className="font-medium text-slate-700">
+                                            {formatDate(user.lastLoginAt)}
+                                        </span>
+                                    </p>
                                 </div>
 
-                                <div className="pt-0.5">
-                                    {renderPermissionAction(user)}
+                                <div className="border-t border-slate-100 pt-3">
+                                    {renderAccountActions(user)}
                                 </div>
                             </div>
                         ))}
@@ -326,32 +451,43 @@ export function UserAccountListSection({
 
                     {/* Desktop */}
                     <div className="hidden overflow-x-auto lg:block">
-                        <table className="w-full min-w-[900px] text-left text-sm">
-                            <thead className="bg-slate-50 text-xs text-slate-500">
-                                <tr>
-                                    <th className="px-5 py-3 font-semibold">
+                        <table className="w-full min-w-[1120px] table-fixed text-left">
+                            <colgroup>
+                                <col className="w-[25%]" />
+                                <col className="w-[17%]" />
+                                <col className="w-[13%]" />
+                                <col className="w-[14%]" />
+                                {activeTab === 'STAFF' && (
+                                    <col className="w-[13%]" />
+                                )}
+                                <col className={activeTab === 'STAFF' ? 'w-[18%]' : 'w-[31%]'} />
+                            </colgroup>
+
+                            <thead className="bg-slate-50/90">
+                                <tr className="border-b border-slate-100">
+                                    <th className="px-5 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                         Tài khoản
                                     </th>
 
-                                    <th className="px-5 py-3 font-semibold">
+                                    <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                         Vai trò
                                     </th>
 
-                                    <th className="px-5 py-3 font-semibold">
+                                    <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                         Trạng thái
                                     </th>
 
-                                    <th className="px-5 py-3 font-semibold">
+                                    <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                         Đăng nhập gần nhất
                                     </th>
 
                                     {activeTab === 'STAFF' && (
-                                        <th className="px-5 py-3 font-semibold">
+                                        <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                             Phạm vi phụ trách
                                         </th>
                                     )}
 
-                                    <th className="px-5 py-3 text-right font-semibold">
+                                    <th className="px-4 py-3.5 text-xs font-bold uppercase tracking-wide text-slate-500">
                                         Thao tác
                                     </th>
                                 </tr>
@@ -361,66 +497,34 @@ export function UserAccountListSection({
                                 {users.map((user) => (
                                     <tr
                                         key={user.id}
-                                        className="transition hover:bg-slate-50"
+                                        className="transition-colors hover:bg-blue-50/30"
                                     >
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 font-semibold text-blue-700">
-                                                    {user.fullName?.charAt(0)?.toUpperCase() || 'U'}
-                                                </div>
-
-                                                <div className="min-w-0">
-                                                    <p className="font-semibold text-slate-800">
-                                                        {user.fullName}
-                                                    </p>
-
-                                                    <p className="mt-1 text-xs text-slate-500">
-                                                        @{user.username || '—'}
-                                                    </p>
-
-                                                    <div className="mt-1.5 space-y-1 text-xs text-slate-500">
-                                                        {user.email && (
-                                                            <p className="flex items-center gap-1.5">
-                                                                <Mail size={12} />
-                                                                {user.email}
-                                                            </p>
-                                                        )}
-
-                                                        {user.phone && (
-                                                            <p className="flex items-center gap-1.5">
-                                                                <Phone size={12} />
-                                                                {user.phone}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </div>
+                                        <td className="px-5 py-4 align-middle">
+                                            {renderAccountIdentity(user)}
                                         </td>
 
-                                        <td className="px-5 py-4">
+                                        <td className="px-4 py-4 align-middle">
                                             {renderRoleBadges(user)}
                                         </td>
 
-                                        <td className="px-5 py-4">
-                                            <span
-                                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset ${getStatusClass(user.status)}`}
-                                            >
-                                                {getStatusLabel(user.status)}
-                                            </span>
+                                        <td className="px-4 py-4 align-middle">
+                                            {renderStatus(user)}
                                         </td>
 
-                                        <td className="whitespace-nowrap px-5 py-4 text-xs text-slate-600">
+                                        <td className="whitespace-nowrap px-4 py-4 align-middle text-xs text-slate-600">
                                             {formatDate(user.lastLoginAt)}
                                         </td>
 
                                         {activeTab === 'STAFF' && (
-                                            <td className="px-5 py-4">
+                                            <td className="px-4 py-4 align-middle">
                                                 {renderOrganizationAssignments(user)}
                                             </td>
                                         )}
 
-                                        <td className="px-5 py-4 text-right">
-                                            {renderPermissionAction(user)}
+                                        <td className="px-4 py-4 align-middle">
+                                            <div className="max-w-[280px]">
+                                                {renderAccountActions(user)}
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -428,11 +532,11 @@ export function UserAccountListSection({
                         </table>
                     </div>
 
-                    {/* Phân trang */}
+                    {/* Pagination */}
                     {pageData && pageData.totalPages > 0 && (
-                        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 text-xs text-slate-600 sm:flex-row">
+                        <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3.5 text-xs text-slate-600 sm:flex-row sm:px-5">
                             <span>
-                                Hiển thị trang{' '}
+                                Trang{' '}
                                 <strong className="text-slate-900">
                                     {page + 1}
                                 </strong>
@@ -440,21 +544,22 @@ export function UserAccountListSection({
                                 <strong className="text-slate-900">
                                     {pageData.totalPages}
                                 </strong>
-                                {' · Tổng '}
+                                <span className="mx-2 text-slate-300">|</span>
+                                Tổng cộng{' '}
                                 <strong className="text-slate-900">
                                     {pageData.totalElements}
-                                </strong>
-                                {' tài khoản'}
+                                </strong>{' '}
+                                tài khoản
                             </span>
 
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-2">
                                 <button
                                     type="button"
                                     disabled={page <= 0 || loading}
                                     onClick={onPreviousPage}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
-                                    <ChevronLeft size={14} />
+                                    <ChevronLeft size={15} />
                                     Trước
                                 </button>
 
@@ -462,10 +567,10 @@ export function UserAccountListSection({
                                     type="button"
                                     disabled={page >= pageData.totalPages - 1 || loading}
                                     onClick={onNextPage}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40"
+                                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                                 >
                                     Sau
-                                    <ChevronRight size={14} />
+                                    <ChevronRight size={15} />
                                 </button>
                             </div>
                         </div>

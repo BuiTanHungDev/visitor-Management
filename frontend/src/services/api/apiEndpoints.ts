@@ -61,18 +61,30 @@ const API_ENDPOINTS = {
     BASE: '/users',
     DETAIL: (userId: string) => `/users/${userId}`,
     CREATE_STAFF: '/users/staff',
+
+    UPDATE: (userId: string) => `/users/${userId}`,
+    LOCK: (userId: string) => `/users/${userId}/lock`,
+    UNLOCK: (userId: string) => `/users/${userId}/unlock`,
+    RESET_PASSWORD: (userId: string) =>
+      `/users/${userId}/reset-password`,
+
     ROLES: (userId: string) => `/users/${userId}/roles`,
     REMOVE_ROLE: (userId: string, roleId: string) =>
       `/users/${userId}/roles/${roleId}`,
-    RESET_PASSWORD: (userId: string) =>
-      `/users/${userId}/reset-password`,
   },
 
   ROLE: {
-    BASE: '/roles',
-    PERMISSIONS: '/roles/permissions',
+    BASE: '/admin/roles',
+    PERMISSIONS: '/admin/roles/permissions',
+    DETAIL: (roleId: string) => `/admin/roles/${roleId}`,
+    ROLE_PERMISSIONS: (roleId: string) =>
+      `/admin/roles/${roleId}/permissions`,
   },
-
+  ORGANIZATION_ASSIGNMENT: {
+    BASE: '/organization-assignments',
+    DEACTIVATE: (assignmentId: string) =>
+      `/organization-assignments/${assignmentId}/deactivate`,
+  },
   GATE: {
     VERIFY_QR: '/gate/verify-qr',
     TRACKING_VISITORS: '/gate-tracking/visitors',

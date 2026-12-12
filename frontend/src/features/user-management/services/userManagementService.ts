@@ -6,8 +6,12 @@ import type {
     AddUserRolesRequest,
     CreateUserRequest,
     PageResponse,
+    ResetPasswordRequest,
     RoleResponse,
+    UpdateUserRequest,
     UserResponse,
+    OrganizationAssignmentRequest,
+    OrganizationAssignmentResponse,
 } from '../types/user-management.types'
 
 const userManagementService = {
@@ -52,6 +56,48 @@ const userManagementService = {
         return response.data
     },
 
+    // Cập nhật thông tin tài khoản.
+    async updateUser(
+        userId: string,
+        request: UpdateUserRequest,
+    ): Promise<UserResponse> {
+        const response = await axiosClient.put<UserResponse>(
+            API_ENDPOINTS.USER.UPDATE(userId),
+            request,
+        )
+
+        return response.data
+    },
+
+    // Khóa tài khoản.
+    async lockUser(userId: string): Promise<UserResponse> {
+        const response = await axiosClient.patch<UserResponse>(
+            API_ENDPOINTS.USER.LOCK(userId),
+        )
+
+        return response.data
+    },
+
+    // Mở khóa tài khoản.
+    async unlockUser(userId: string): Promise<UserResponse> {
+        const response = await axiosClient.patch<UserResponse>(
+            API_ENDPOINTS.USER.UNLOCK(userId),
+        )
+
+        return response.data
+    },
+
+    // Đặt lại mật khẩu tài khoản.
+    async resetPassword(
+        userId: string,
+        request: ResetPasswordRequest,
+    ): Promise<void> {
+        await axiosClient.post<void>(
+            API_ENDPOINTS.USER.RESET_PASSWORD(userId),
+            request,
+        )
+    },
+
     // Lấy danh sách vai trò hệ thống.
     async getRoles(): Promise<RoleResponse[]> {
         const response = await axiosClient.get<RoleResponse[]>(
@@ -90,6 +136,28 @@ const userManagementService = {
     ): Promise<RoleResponse[]> {
         const response = await axiosClient.delete<RoleResponse[]>(
             API_ENDPOINTS.USER.REMOVE_ROLE(userId, roleId),
+        )
+
+        return response.data
+    },
+    // Phân công cán bộ phụ trách đơn vị.
+    async assignOrganizationUnit(
+        request: OrganizationAssignmentRequest,
+    ): Promise<OrganizationAssignmentResponse> {
+        const response = await axiosClient.post<OrganizationAssignmentResponse>(
+            API_ENDPOINTS.ORGANIZATION_ASSIGNMENT.BASE,
+            request,
+        )
+
+        return response.data
+    },
+
+    // Thu hồi phân công đơn vị.
+    async deactivateOrganizationAssignment(
+        assignmentId: string,
+    ): Promise<OrganizationAssignmentResponse> {
+        const response = await axiosClient.patch<OrganizationAssignmentResponse>(
+            API_ENDPOINTS.ORGANIZATION_ASSIGNMENT.DEACTIVATE(assignmentId),
         )
 
         return response.data

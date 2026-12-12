@@ -1,4 +1,7 @@
+
 package com.visitor.management.user.dto;
+
+import com.visitor.management.organization.dto.OrganizationAssignmentResponse;
 
 import lombok.Builder;
 import lombok.Getter;

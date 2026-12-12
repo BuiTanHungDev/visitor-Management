@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.Locale;
 import com.visitor.management.organization.entity.UserOrganizationUnit;
 import com.visitor.management.organization.repository.OrganizationAssignmentRepository;
-import com.visitor.management.user.dto.OrganizationAssignmentResponse;
+import com.visitor.management.organization.dto.OrganizationAssignmentResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -338,7 +338,6 @@ public class UserService {
                         user.getId(),
                         "ACTIVE")
                 .stream()
-                .map(UserOrganizationUnit::getOrganizationUnit)
                 .map(OrganizationAssignmentResponse::from)
                 .toList();
 

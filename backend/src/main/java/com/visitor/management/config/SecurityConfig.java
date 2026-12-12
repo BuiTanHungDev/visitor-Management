@@ -113,7 +113,9 @@ public class SecurityConfig {
                                 "http://localhost:5173",
                                 "https://localhost:5173",
                                 "https://192.168.1.105:5173",
-                                "https://10.89.211.82:5173"));
+                                "https://10.89.211.82:5173",
+                                "https://10.23.124.82:5173/"
+                                ));
 
                 configuration.setAllowedMethods(List.of(
                                 "GET",

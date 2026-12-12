@@ -3,9 +3,21 @@ export type UserStatus = 'ACTIVE' | 'LOCKED' | 'INACTIVE'
 
 export interface OrganizationAssignmentResponse {
     id: string
-    unitCode: string
-    unitName: string
-    unitType: string
+    userId: string
+    username: string
+    fullName: string
+    organizationUnitId: string
+    organizationUnitCode: string
+    organizationUnitName: string
+    organizationUnitType: string
+    status: 'ACTIVE' | 'INACTIVE'
+    createdAt: string
+    updatedAt: string
+}
+
+export interface OrganizationAssignmentRequest {
+    userId: string
+    organizationUnitId: string
 }
 
 export interface UserResponse {
@@ -56,4 +68,13 @@ export interface RoleResponse {
 
 export interface AddUserRolesRequest {
     roleIds: string[]
+}
+export interface UpdateUserRequest {
+    fullName: string
+    email: string | null
+    phone: string | null
+}
+
+export interface ResetPasswordRequest {
+    newPassword: string
 }
