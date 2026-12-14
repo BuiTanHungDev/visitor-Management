@@ -1,8 +1,7 @@
-
 package com.visitor.management.config;
 
 import com.visitor.management.security.filter.JwtAuthenticationFilter;
-
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +18,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
@@ -26,6 +27,9 @@ import java.util.List;
 public class SecurityConfig {
 
         private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+        @Value("${app.cors.allowed-origins:}")
+        private String appCorsAllowedOrigins;
 
         public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
                 this.jwtAuthenticationFilter = jwtAuthenticationFilter;
@@ -102,20 +106,31 @@ public class SecurityConfig {
         }
 
         /**
-         * Cấu hình CORS cho frontend HTTPS trên máy tính và Android.
+         * Cấu hình CORS cho local, LAN và origin cấu hình qua APP_CORS_ALLOWED_ORIGINS.
          */
-
         @Bean
         public CorsConfigurationSource corsConfigurationSource() {
                 CorsConfiguration configuration = new CorsConfiguration();
 
-                configuration.setAllowedOrigins(List.of(
+                List<String> origins = new ArrayList<>(List.of(
                                 "http://localhost:5173",
                                 "https://localhost:5173",
                                 "https://192.168.1.105:5173",
                                 "https://10.89.211.82:5173",
-                                "https://10.23.124.82:5173"
-                                ));
+                                "https://10.23.124.82:5173"));
+
+                if (appCorsAllowedOrigins != null && !appCorsAllowedOrigins.isBlank()) {
+                        Arrays.stream(appCorsAllowedOrigins.split(","))
+                                        .map(String::trim)
+                                        .map(origin -> origin.endsWith("/")
+                                                        ? origin.substring(0, origin.length() - 1)
+                                                        : origin)
+                                        .filter(origin -> !origin.isEmpty())
+                                        .filter(origin -> !origins.contains(origin))
+                                        .forEach(origins::add);
+                }
+
+                configuration.setAllowedOrigins(origins);
 
                 configuration.setAllowedMethods(List.of(
                                 "GET",
