@@ -14,6 +14,7 @@ import {
   Users,
   UserRoundCog,
   X,
+  ClipboardCheck,
 } from 'lucide-react'
 
 import { NavLink } from 'react-router-dom'
@@ -106,6 +107,22 @@ const menuItems: MenuItem[] = [
     section: 'NGHIEP_VU',
   },
   {
+    label: 'Tổng quan đơn vị',
+    to: '/coordinator',
+    permission: null,
+    roles: ['COORDINATOR'],
+    icon: LayoutDashboard,
+    section: 'NGHIEP_VU',
+  },
+  {
+    label: 'Theo dõi đăng ký thăm',
+    to: '/coordinator/registrations',
+    permission: null,
+    roles: ['COORDINATOR'],
+    icon: ClipboardCheck,
+    section: 'NGHIEP_VU',
+  },
+  {
     label: 'Quản lý đơn vị',
     to: '/organization-units',
     permission: 'ORGANIZATION_VIEW',
@@ -143,6 +160,7 @@ const exactRoutes = [
   '/registrations',
   '/registrations/create',
   '/registrations/review',
+  '/coordinator',
   '/soldiers',
   '/organization-units',
   '/gate-tracking',
@@ -186,8 +204,7 @@ function Sidebar({
       item.permission === null ||
       user.permissions?.includes(item.permission)
 
-    // Giữ nguyên quy tắc hiện tại:
-    // Menu có cả role và permission thì chỉ cần thỏa một điều kiện.
+    // Giữ nguyên quy tắc phân quyền hiện tại
     if (item.roles && item.permission) {
       return hasRole || hasPermission
     }

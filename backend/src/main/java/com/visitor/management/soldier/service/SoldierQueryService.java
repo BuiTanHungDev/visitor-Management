@@ -415,7 +415,7 @@ public class SoldierQueryService {
         }
 
         /**
-         * Tạo đường dẫn đơn vị từ cấp cao nhất xuống đơn vị trực tiếp.
+         * Tạo đường dẫn đơn vị từ đơn vị trực tiếp lên cấp cao nhất.
          */
         private String buildUnitPath(OrganizationUnit unit) {
                 List<String> unitNames = new ArrayList<>();
@@ -426,8 +426,6 @@ public class SoldierQueryService {
                         unitNames.add(toShortUnitName(currentUnit.getUnitName()));
                         currentUnit = currentUnit.getParentUnit();
                 }
-
-                java.util.Collections.reverse(unitNames);
 
                 return String.join(" / ", unitNames);
         }

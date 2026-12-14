@@ -21,14 +21,12 @@ public class AttendanceResponse {
 
     private String status;
 
+    // Xác nhận vào cổng
     private OffsetDateTime checkedInAt;
     private UUID checkedInBy;
     private String checkedInByName;
 
-    private OffsetDateTime unitExitConfirmedAt;
-    private UUID unitExitConfirmedBy;
-    private String unitExitConfirmedByName;
-
+    // Xác nhận ra cổng
     private OffsetDateTime gateExitConfirmedAt;
     private UUID gateExitConfirmedBy;
     private String gateExitConfirmedByName;

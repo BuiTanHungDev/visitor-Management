@@ -36,15 +36,17 @@ export interface AttendanceResponse {
   participantName: string
   representative: boolean | null
   status: string
+
+  // Xác nhận vào cổng
   checkedInAt: string | null
   checkedInBy: string | null
   checkedInByName: string | null
-  unitExitConfirmedAt: string | null
-  unitExitConfirmedBy: string | null
-  unitExitConfirmedByName: string | null
+
+  // Xác nhận ra cổng
   gateExitConfirmedAt: string | null
   gateExitConfirmedBy: string | null
   gateExitConfirmedByName: string | null
+
   notes: string | null
 }
 

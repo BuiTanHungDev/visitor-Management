@@ -35,6 +35,23 @@ import java.util.UUID;
 import com.visitor.management.notification.service.NotificationService;
 import java.time.Instant;
 
+import com.visitor.management.organization.entity.OrganizationUnit;
+import com.visitor.management.organization.service.CoordinatorOrganizationScopeService;
+import org.springframework.security.access.AccessDeniedException;
+import java.util.Set;
+import com.visitor.management.gate.dto.VisitAttendanceResponse;
+import com.visitor.management.gate.entity.VisitAttendance;
+import com.visitor.management.gate.repository.VisitAttendanceRepository;
+
+import java.util.Collection;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -57,6 +74,8 @@ public class VisitRegistrationService {
         private final VisitorRepository visitorRepository;
         private final VisitorSoldierRelationshipRepository relationshipRepository;
         private final NotificationService notificationService;
+        private final CoordinatorOrganizationScopeService coordinatorOrganizationScopeService;
+        private final VisitAttendanceRepository attendanceRepository;
 
         /**
          * Tạo đăng ký thăm khách ở trạng thái DRAFT.
@@ -344,8 +363,30 @@ public class VisitRegistrationService {
         /**
          * Chuyển Entity sang Response DTO.
          */
+
+        /**
+         * Chuyển Entity sang Response DTO mặc định.
+         * Dùng cho các luồng không thuộc Coordinator.
+         */
         private VisitRegistrationResponse toResponse(
                         VisitRegistration registration) {
+
+                return toResponse(
+                                registration,
+                                null,
+                                null,
+                                List.of());
+        }
+
+        /**
+         * Chuyển Entity sang Response DTO, bổ sung thông tin
+         * đơn vị và tình trạng tiếp nhận dành cho Coordinator.
+         */
+        private VisitRegistrationResponse toResponse(
+                        VisitRegistration registration,
+                        String soldierUnitName,
+                        String soldierUnitFullPath,
+                        List<VisitAttendanceResponse> attendances) {
 
                 List<RegistrationParticipantResponse> participants = registration.getParticipants()
                                 .stream()
@@ -415,7 +456,12 @@ public class VisitRegistrationService {
                                 participants,
 
                                 registration.getCreatedAt(),
-                                registration.getUpdatedAt());
+                                registration.getUpdatedAt(),
+
+                                // Thông tin bổ sung dành cho Coordinator
+                                soldierUnitName,
+                                soldierUnitFullPath,
+                                attendances);
         }
 
         /**
@@ -1240,4 +1286,175 @@ public class VisitRegistrationService {
                                 .map(this::toResponse)
                                 .toList();
         }
+
+        @Transactional(readOnly = true)
+        public List<VisitRegistrationResponse> getCoordinatorRegistrations(
+                        User currentUser) {
+
+                Set<UUID> accessibleUnitIds = coordinatorOrganizationScopeService
+                                .getAccessibleOrganizationUnitIds(currentUser);
+
+                if (accessibleUnitIds.isEmpty()) {
+                        return List.of();
+                }
+
+                List<VisitRegistration> registrations = registrationRepository.findAllForCoordinatorByUnitIds(
+                                accessibleUnitIds);
+
+                if (registrations.isEmpty()) {
+                        return List.of();
+                }
+
+                List<UUID> registrationIds = registrations.stream()
+                                .map(VisitRegistration::getId)
+                                .toList();
+
+                Map<UUID, List<VisitAttendance>> attendanceMap = attendanceRepository
+                                .findByRegistration_IdIn(registrationIds)
+                                .stream()
+                                .collect(Collectors.groupingBy(
+                                                attendance -> attendance.getRegistration().getId()));
+
+                return registrations.stream()
+                                .map(registration -> toCoordinatorResponse(
+                                                registration,
+                                                attendanceMap.getOrDefault(
+                                                                registration.getId(),
+                                                                List.of())))
+                                .toList();
+        }
+
+        @Transactional(readOnly = true)
+        public VisitRegistrationResponse getCoordinatorRegistrationDetail(
+                        UUID registrationId,
+                        User currentUser) {
+
+                Set<UUID> accessibleUnitIds = coordinatorOrganizationScopeService
+                                .getAccessibleOrganizationUnitIds(currentUser);
+
+                if (accessibleUnitIds.isEmpty()) {
+                        throw new AccessDeniedException(
+                                        "Bạn chưa được phân công đơn vị quản lý.");
+                }
+
+                VisitRegistration registration = registrationRepository
+                                .findCoordinatorDetailByIdAndUnitIds(
+                                                registrationId,
+                                                accessibleUnitIds)
+                                .orElseThrow(() -> new AccessDeniedException(
+                                                "Đăng ký không tồn tại hoặc nằm ngoài phạm vi quản lý của bạn."));
+
+                List<VisitAttendance> attendances = attendanceRepository.findByRegistration_IdIn(
+                                List.of(registrationId));
+
+                return toCoordinatorResponse(registration, attendances);
+        }
+
+        /**
+         * Xây dựng đường dẫn đơn vị của quân nhân.
+         *
+         * Thứ tự: đơn vị trực tiếp → đơn vị cấp cha → cấp cao nhất.
+         * Ví dụ: a1 / b1 / c5 / d8 / e95
+         */
+        private String buildSoldierUnitFullPath(Soldier soldier) {
+
+                if (soldier == null || soldier.getUnit() == null) {
+                        return null;
+                }
+
+                List<String> unitCodes = new ArrayList<>();
+                Set<UUID> visitedUnitIds = new HashSet<>();
+
+                OrganizationUnit currentUnit = soldier.getUnit();
+
+                while (currentUnit != null
+                                && visitedUnitIds.add(currentUnit.getId())) {
+
+                        String unitCode = currentUnit.getUnitCode();
+
+                        if (unitCode != null && !unitCode.isBlank()) {
+                                unitCodes.add(unitCode.trim().toLowerCase());
+                        }
+
+                        currentUnit = currentUnit.getParentUnit();
+                }
+
+                if (unitCodes.isEmpty()) {
+                        return null;
+                }
+
+                return String.join(" / ", unitCodes);
+        }
+
+        /**
+         * Chuyển đăng ký thành response dành cho Coordinator.
+         */
+        private VisitRegistrationResponse toCoordinatorResponse(
+                        VisitRegistration registration,
+                        List<VisitAttendance> attendances) {
+
+                List<VisitAttendanceResponse> attendanceResponses = attendances.stream()
+                                .map(this::toVisitAttendanceResponse)
+                                .toList();
+
+                Soldier soldier = registration.getSoldier();
+
+                String soldierUnitName = null;
+
+                if (soldier != null && soldier.getUnit() != null) {
+                        soldierUnitName = soldier.getUnit().getUnitName();
+                }
+
+                String soldierUnitFullPath = buildSoldierUnitFullPath(soldier);
+
+                return toResponse(
+                                registration,
+                                soldierUnitName,
+                                soldierUnitFullPath,
+                                attendanceResponses);
+        }
+
+        /**
+         * Chuyển dữ liệu điểm danh thành DTO.
+         */
+        private VisitAttendanceResponse toVisitAttendanceResponse(
+                        VisitAttendance attendance) {
+
+                var participant = attendance.getParticipant();
+
+                String participantName = participant.getFullName();
+
+                if ((participantName == null || participantName.isBlank())
+                                && participant.getVisitor() != null) {
+                        participantName = participant.getVisitor().getFullName();
+                }
+
+                return new VisitAttendanceResponse(
+                                attendance.getId(),
+                                participant.getId(),
+                                participantName,
+                                participant.getRepresentative(),
+                                attendance.getStatus(),
+
+                                // Xác nhận vào cổng
+                                attendance.getCheckedInAt(),
+                                attendance.getCheckedInBy() != null
+                                                ? attendance.getCheckedInBy().getId()
+                                                : null,
+                                attendance.getCheckedInBy() != null
+                                                ? attendance.getCheckedInBy().getFullName()
+                                                : null,
+
+                                // Xác nhận ra cổng
+                                attendance.getGateExitConfirmedAt(),
+                                attendance.getGateExitConfirmedBy() != null
+                                                ? attendance.getGateExitConfirmedBy().getId()
+                                                : null,
+                                attendance.getGateExitConfirmedBy() != null
+                                                ? attendance.getGateExitConfirmedBy().getFullName()
+                                                : null,
+
+                                attendance.getNotes());
+        }
+
 }

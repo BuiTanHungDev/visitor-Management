@@ -25,7 +25,9 @@ import SoldierManagementPage from '../features/soldier-management/pages/SoldierM
 import OrganizationManagementPage from '../features/organization-management/pages/OrganizationManagementPage'
 
 import ProtectedRoute from './ProtectedRoute'
-
+import CoordinatorDashboardPage from '../features/coordinator/pages/CoordinatorDashboardPage'
+import CoordinatorRegistrationListPage from '../features/coordinator/pages/CoordinatorRegistrationListPage'
+import CoordinatorRegistrationDetailPage from '../features/coordinator/pages/CoordinatorRegistrationDetailPage'
 const DASHBOARD_ROLES = [
   'ADMIN',
   'COMMANDER',
@@ -124,8 +126,25 @@ function AppRouter() {
               element={<OrganizationManagementPage />}
             />
           </Route>
+          {/* Khu vực riêng dành cho COORDINATOR */}
+          <Route element={<ProtectedRoute requiredRole="COORDINATOR" />}>
+            <Route
+              path="/coordinator"
+              element={<CoordinatorDashboardPage />}
+            />
 
+            <Route
+              path="/coordinator/registrations"
+              element={<CoordinatorRegistrationListPage />}
+            />
+
+            <Route
+              path="/coordinator/registrations/:id"
+              element={<CoordinatorRegistrationDetailPage />}
+            />
+          </Route>
           <Route path="/profile" element={<ProfilePage />} />
+
         </Route>
       </Route>
 

@@ -51,8 +51,7 @@ public class RegistrationService {
                 || (email != null && phone != null)) {
 
             throw new IllegalArgumentException(
-                    "Vui lòng cung cấp email hoặc số điện thoại, chỉ chọn một."
-            );
+                    "Vui lòng cung cấp email hoặc số điện thoại, chỉ chọn một.");
         }
 
         // Kiểm tra email trùng.
@@ -60,8 +59,7 @@ public class RegistrationService {
                 && userRepository.existsByEmailIgnoreCase(email)) {
 
             throw new IllegalArgumentException(
-                    "Email đã được sử dụng."
-            );
+                    "Email đã được sử dụng.");
         }
 
         // Kiểm tra số điện thoại trùng.
@@ -69,16 +67,14 @@ public class RegistrationService {
                 && userRepository.existsByPhone(phone)) {
 
             throw new IllegalArgumentException(
-                    "Số điện thoại đã được sử dụng."
-            );
+                    "Số điện thoại đã được sử dụng.");
         }
 
         // Tìm Role mặc định dành cho thân nhân.
         Role relativeRole = roleRepository
                 .findByCodeIgnoreCase(DEFAULT_ROLE)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Không tìm thấy Role mặc định: " + DEFAULT_ROLE
-                ));
+                        "Không tìm thấy Role mặc định: " + DEFAULT_ROLE));
 
         // 1. Tạo tài khoản User.
         User user = new User();
@@ -91,8 +87,7 @@ public class RegistrationService {
         user.setPhoneVerifiedAt(null);
 
         user.setPasswordHash(
-                passwordEncoder.encode(request.getPassword())
-        );
+                passwordEncoder.encode(request.getPassword()));
 
         user.setStatus("ACTIVE");
 
@@ -107,10 +102,14 @@ public class RegistrationService {
         visitor.setPhone(phone);
         visitor.setStatus("ACTIVE");
 
-        visitorRepository.save(visitor);
+        // Phải sử dụng đối tượng trả về từ save().
+        // Khi UUID đã được gán trước, save() có thể thực hiện merge().
+        Visitor savedVisitor = visitorRepository.save(visitor);
 
-        // Đồng bộ quan hệ hai chiều trong bộ nhớ.
-        savedUser.setVisitor(visitor);
+        // Đồng bộ quan hệ hai chiều.
+        // Visitor.user là phía sở hữu quan hệ.
+        // User.visitor là phía mappedBy.
+        savedUser.setVisitor(savedVisitor);
 
         // 3. Gán Role RELATIVE cho User.
         UserRoleId userRoleId = new UserRoleId();
@@ -131,8 +130,7 @@ public class RegistrationService {
                 savedUser.getPhone(),
                 savedUser.getStatus(),
                 "Đăng ký tài khoản thành công.",
-                savedUser.getCreatedAt()
-        );
+                savedUser.getCreatedAt());
     }
 
     private String normalizeEmail(String email) {

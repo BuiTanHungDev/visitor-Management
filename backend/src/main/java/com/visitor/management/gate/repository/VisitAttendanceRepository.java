@@ -83,8 +83,15 @@ public interface VisitAttendanceRepository
          * Lấy toàn bộ dữ liệu điểm danh thuộc các lượt đăng ký
          * phục vụ báo cáo Gate Tracking.
          */
+
+        /**
+         * Lấy toàn bộ dữ liệu điểm danh thuộc các lượt đăng ký
+         * phục vụ Coordinator theo dõi.
+         */
+
         @EntityGraph(attributePaths = {
                         "participant",
+                        "participant.visitor",
                         "checkedInBy",
                         "gateExitConfirmedBy"
         })

@@ -144,7 +144,7 @@ export function SoldierListSection({
                   <div className="col-span-2">
                     <p className="text-[11px] text-gray-500">Đơn vị</p>
                     <p className="mt-1 break-words text-xs font-medium text-gray-800">
-                      {soldier.unitName || '—'}
+                      {soldier.unitPath || soldier.unitName || '—'}
                     </p>
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export function SoldierListSection({
 
                     <td className="max-w-64 px-4 py-4">
                       <p className="break-words text-gray-700">
-                        {soldier.unitName || '—'}
+                        {soldier.unitPath || soldier.unitName || '—'}
                       </p>
                     </td>
 

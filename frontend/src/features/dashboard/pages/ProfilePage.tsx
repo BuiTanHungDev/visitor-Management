@@ -138,12 +138,6 @@ const PERMISSION_GROUPS: {
             },
         },
         {
-            title: 'Nghiệp vụ đơn vị',
-            permissions: {
-                UNIT_EXIT_CONFIRM: 'Xác nhận thân nhân rời đơn vị',
-            },
-        },
-        {
             title: 'Thông báo',
             permissions: {
                 NOTIFICATION_VIEW: 'Xem thông báo',

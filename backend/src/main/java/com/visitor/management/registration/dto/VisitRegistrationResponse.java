@@ -6,6 +6,8 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.visitor.management.gate.dto.VisitAttendanceResponse;
+
 public record VisitRegistrationResponse(
         UUID id,
         String registrationCode,
@@ -57,5 +59,14 @@ public record VisitRegistrationResponse(
         List<RegistrationParticipantResponse> participants,
 
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+
+        // Đơn vị trực tiếp của quân nhân
+        String soldierUnitName,
+
+        // Đường dẫn đầy đủ từ đơn vị cấp cao nhất đến đơn vị trực tiếp
+        String soldierUnitFullPath,
+
+        // Dữ liệu điểm danh dành cho Coordinator
+        List<VisitAttendanceResponse> attendances) {
 }

@@ -5,9 +5,12 @@ import com.visitor.management.notification.entity.Notification;
 import com.visitor.management.notification.entity.NotificationRecipient;
 import com.visitor.management.notification.repository.NotificationRepository;
 import com.visitor.management.organization.entity.OrganizationUnit;
+import com.visitor.management.organization.entity.UserOrganizationUnit;
+import com.visitor.management.organization.repository.UserOrganizationUnitRepository;
 import com.visitor.management.registration.entity.VisitRegistration;
 import com.visitor.management.user.entity.User;
 import com.visitor.management.user.repository.UserRepository;
+import com.visitor.management.user.repository.UserRoleRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -22,6 +25,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.time.OffsetDateTime;
+
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -53,6 +58,11 @@ public class NotificationService {
         private final NotificationRepository notificationRepository;
         private final DutyOfficerResolver dutyOfficerResolver;
         private final UserRepository userRepository;
+        private static final String ROLE_COORDINATOR = "COORDINATOR";
+        private static final String STATUS_ACTIVE = "ACTIVE";
+
+        private final UserOrganizationUnitRepository userOrganizationUnitRepository;
+        private final UserRoleRepository userRoleRepository;
 
         /**
          * Thông báo khi thân nhân gửi đăng ký lần đầu
@@ -106,7 +116,8 @@ public class NotificationService {
                                 recipients.put(admin.getId(), admin);
                         }
                 }
-
+             
+                addCoordinatorRecipients(soldierUnit, recipients);
                 Instant now = Instant.now();
 
                 Notification notification = new Notification();
@@ -590,5 +601,49 @@ public class NotificationService {
                                 resubmitted);
 
                 return metadata;
+        }
+
+        private void addCoordinatorRecipients(
+                        OrganizationUnit soldierUnit,
+                        Map<UUID, User> recipients) {
+                if (soldierUnit == null) {
+                        return;
+                }
+
+                Set<UUID> visitedUnitIds = new HashSet<>();
+
+                OrganizationUnit currentUnit = soldierUnit;
+
+                while (currentUnit != null) {
+                        UUID unitId = currentUnit.getId();
+
+                        // Tránh vòng lặp nếu dữ liệu cây đơn vị không hợp lệ.
+                        if (unitId == null || !visitedUnitIds.add(unitId)) {
+                                break;
+                        }
+
+                        List<UserOrganizationUnit> assignments = userOrganizationUnitRepository
+                                        .findByOrganizationUnit_IdAndStatus(
+                                                        unitId,
+                                                        STATUS_ACTIVE);
+
+                        for (UserOrganizationUnit assignment : assignments) {
+                                User coordinator = assignment.getUser();
+
+                                if (coordinator == null || coordinator.getId() == null) {
+                                        continue;
+                                }
+
+                                boolean hasCoordinatorRole = userRoleRepository.existsByUser_IdAndRole_CodeIgnoreCase(
+                                                coordinator.getId(),
+                                                ROLE_COORDINATOR);
+
+                                if (hasCoordinatorRole) {
+                                        recipients.putIfAbsent(coordinator.getId(), coordinator);
+                                }
+                        }
+
+                        currentUnit = currentUnit.getParentUnit();
+                }
         }
 }

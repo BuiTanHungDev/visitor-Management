@@ -4,16 +4,18 @@ package com.visitor.management.organization.controller;
 import com.visitor.management.organization.dto.OrganizationAssignmentRequest;
 import com.visitor.management.organization.dto.OrganizationAssignmentResponse;
 import com.visitor.management.organization.service.OrganizationAssignmentService;
+import com.visitor.management.user.entity.User;
 
 import jakarta.validation.Valid;
-
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -51,5 +53,20 @@ public class OrganizationAssignmentController {
                 assignmentService.deactivate(assignmentId);
 
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Lấy danh sách đơn vị đang được phân công
+     * cho tài khoản hiện tại.
+     */
+    @GetMapping("/me")
+    @PreAuthorize("hasAnyRole('COORDINATOR', 'DUTY_OFFICER')")
+    public ResponseEntity<List<OrganizationAssignmentResponse>> getMyAssignments(
+            @AuthenticationPrincipal User currentUser) {
+
+        List<OrganizationAssignmentResponse> assignments =
+                assignmentService.getAssignments(currentUser.getId());
+
+        return ResponseEntity.ok(assignments);
     }
 }

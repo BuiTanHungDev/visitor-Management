@@ -79,6 +79,14 @@ export interface VisitRegistration {
 
   createdAt: string
   updatedAt: string
+
+  // Đơn vị trực tiếp của quân nhân.
+  soldierUnitName?: string | null
+
+  // Đường dẫn đầy đủ từ đơn vị cấp trên đến đơn vị trực tiếp.
+  soldierUnitFullPath?: string | null
+
+  attendances?: VisitAttendance[]
 }
 
 export interface CreateRegistrationParticipantRequest {
@@ -147,4 +155,24 @@ export interface OrganizationUnitTree {
   unitName: string
   unitType: string
   children: OrganizationUnitTree[]
+}
+
+export interface VisitAttendance {
+  attendanceId: string
+  participantId: string
+  participantName: string
+  representative: boolean | null
+  status: string
+
+  // Xác nhận vào cổng
+  checkedInAt: string | null
+  checkedInBy: string | null
+  checkedInByName: string | null
+
+  // Xác nhận ra cổng
+  gateExitConfirmedAt: string | null
+  gateExitConfirmedBy: string | null
+  gateExitConfirmedByName: string | null
+
+  notes: string | null
 }
