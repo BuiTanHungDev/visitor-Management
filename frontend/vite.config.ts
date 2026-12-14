@@ -1,7 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+
+const keyPath = 'C:/Tool/mkcert/key.pem'
+const certPath = 'C:/Tool/mkcert/cert.pem'
+const hasLocalCert = existsSync(keyPath) && existsSync(certPath)
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -10,10 +14,14 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5173,
 
-    https: {
-      key: readFileSync('C:/Tool/mkcert/key.pem'),
-      cert: readFileSync('C:/Tool/mkcert/cert.pem'),
-    },
+    ...(hasLocalCert
+      ? {
+          https: {
+            key: readFileSync(keyPath),
+            cert: readFileSync(certPath),
+          },
+        }
+      : {}),
 
     proxy: {
       '/api': {
